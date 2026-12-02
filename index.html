@@ -3,23 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GANING YOHAN STORE - Top-Up & Reseller Portal</title>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <title>GANING YOHAN STORE - Top-Up</title>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
     <style>
         :root {
             --primary: #2563eb;
-            --primary-dark: #1d4ed8;
             --bg: #f1f5f9;
             --card: #ffffff;
-            --text: #0f172a;
-            --muted: #64748b;
+            --text: #1e293b;
             --reseller: #16a34a;
-            --border: #e2e8f0;
+            --admin: #7c3aed;
         }
-        { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
-        body { background: var(--bg); color: var(--text); margin: 0; padding: 15px; }
-        .container { max-width: 520px; margin: auto; }
-
+        * { box-sizing: border-box; }
+        body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 12px; }
+        .container { max-width: 520px; margin: auto; padding-bottom: 50px; }
         /* Top Navbar */
         .navbar { display: flex; justify-content: space-between; align-items: center; background: var(--card); padding: 12px 15px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); margin-bottom: 15px; flex-wrap: wrap; gap: 8px; }
         .brand { font-weight: 800; font-size: 16px; color: var(--primary); }
