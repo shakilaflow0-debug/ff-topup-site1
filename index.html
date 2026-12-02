@@ -117,24 +117,20 @@
             <input type="text" id="player-id" placeholder="Ex: 123456789">
         </div>
 
-        <!-- Step 2: Packages -->
+        <!-- Step 1: Player ID & Auto Name Check -->
         <div class="card">
-            <span class="step-title">2. Package එක තෝරන්න</span>
-            <div class="grid" id="package-list"></div>
+        <span class="step-title">1. Player ID එක ඇතුළත් කරන්න</span>
+        <div style="display: flex; gap: 8px;">
+            <input type="text" id="player-id" placeholder="Ex: 123456789" oninput="resetPlayerName()">
+            <button onclick="checkPlayerId()" id="btn-check-id" style="background: var(--primary); color: white; border: none; padding: 0 18px; border-radius: 8px; font-weight: bold; cursor: pointer; white-space: nowrap;">Check ID</button>
         </div>
-
-        <!-- Step 3: API Instant Checkout -->
-        <div class="card">
-            <span class="step-title">3. Wallet Balance මගින් Order කරන්න</span>
-            <div style="background: #f8fafc; padding: 12px; border-radius: 10px; font-size: 13px; color: var(--muted); line-height: 1.5;">
-                ඔබගේ Wallet Balance එක: <strong style="color: var(--text);">LKR <span id="checkout-balance">0.00</span></strong><br>
-                Balance මදි නම් උඩ ඇති <b>Wallet Button</b> එක Click කර EZ Cash, Bank Slip, Reload හෝ Binance මගින් Top-up කරගන්න.
-            </div>
-            <button class="btn-primary" id="btn-order-api" onclick="submitApiOrder()">
-                ⚡ Instant Top-Up Order කරන්න
-            </button>
+        <!-- Player Name පෙන්වන Box එක -->
+        <div id="player-info-box" style="display: none; margin-top: 10px; padding: 10px 12px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; font-size: 14px; color: #1e3a8a; align-items: center; justify-content: space-between;">
+            <span>👤 Player Name: <strong id="player-nickname">Loading...</strong></span>
+            <span style="color: #16a34a; font-weight: bold; font-size: 12px;">✔ Verified</span>
         </div>
     </div>
+
 
     <!-- ==================== WALLET VIEW ==================== -->
     <div id="wallet-view" style="display: none;">
@@ -313,6 +309,7 @@
             enabled: false, // API එක සම්බන්ධ කළ පසු මෙය true කරන්න
             walletTopupUrl: "https://your-api-domain.com/api/wallet/deposit",
             placeOrderUrl: "https://your-api-domain.com/api/orders/create",
+            checkPlayerUrl: "https://your-api-domain.com", // Player Name Check API
             apiKey: "YOUR_SECRET_API_KEY"
         },
 
@@ -353,6 +350,57 @@
     let isReseller = false;
     let selectedPkg = null;
     let slipBase64 = null;
+        let verifiedPlayerName = "";
+
+    function resetPlayerName() {
+        verifiedPlayerName = "";
+        document.getElementById('player-info-box').style.display = 'none';
+    }
+
+    async function checkPlayerId() {
+        const pid = document.getElementById('player-id').value.trim();
+        if (!pid || pid.length < 5) {
+            return alert("කරුණාකර නිවැරදි Free Fire Player ID එකක් ඇතුළත් කරන්න!");
+        }
+
+        const btn = document.getElementById('btn-check-id');
+        const infoBox = document.getElementById('player-info-box');
+        const nameEl = document.getElementById('player-nickname');
+
+        btn.innerText = "Checking...";
+        btn.disabled = true;
+
+        try {
+            if (CONFIG.api.enabled) {
+                // සැබෑ API එක සම්බන්ධ කළ පසු ක්‍රියා කරන ආකාරය
+                const res = await fetch(`${CONFIG.api.checkPlayerUrl}?uid=${pid}`, {
+                    headers: { "Authorization": `Bearer ${CONFIG.api.apiKey}` }
+                });
+                const data = await res.json();
+                
+                if (data.nickname) {
+                    verifiedPlayerName = data.nickname;
+                    nameEl.innerText = verifiedPlayerName;
+                    infoBox.style.display = 'flex';
+                } else {
+                    alert("❌ මෙම Player ID එක සොයාගත නොහැක!");
+                    resetPlayerName();
+                }
+            } else {
+                // API සම්බන්ධ කිරීමට පෙර Test කිරීමට (Demo Mode)
+                await new Promise(r => setTimeout(r, 600)); 
+                verifiedPlayerName = "SL_GAMER_" + pid.slice(-3); // Demo Name
+                nameEl.innerText = verifiedPlayerName + " (Demo)";
+                infoBox.style.display = 'flex';
+            }
+        } catch (err) {
+            alert("Player ID පරීක්ෂා කිරීමේදී දෝෂයක් ඇති විය!");
+        } finally {
+            btn.innerText = "Check ID";
+            btn.disabled = false;
+        }
+    }
+
     let walletBalance = Number(localStorage.getItem('yohan_wallet_bal')) || 0;
     let activities = JSON.parse(localStorage.getItem('yohan_activities')) || [];
 
