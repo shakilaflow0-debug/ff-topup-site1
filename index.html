@@ -310,6 +310,16 @@
     </div>
 
 </div>
+            <!-- Admin Redeem Code Generator -->
+            <div class="card" style="margin-top: 15px; border: 2px solid #8b5cf6;">
+                <span class="step-title" style="color: #7c3aed;">🎁 Single-Use Redeem Codes සාදන්න</span>
+                <div class="row" style="margin-bottom: 10px;">
+                    <input type="text" id="new-redeem-code" placeholder="Code (Ex: YOHAN500)">
+                    <input type="number" id="new-redeem-amt" placeholder="Amount (Rs.)">
+                    <button class="btn-primary" style="width: auto; padding: 0 18px; background: #7c3aed;" onclick="createRedeemCode()">Create</button>
+                </div>
+                <div id="admin-redeem-list" style="font-size: 13px; max-height: 150px; overflow-y: auto;"></div>
+            </div>
 
 <!-- Secret Admin PIN Trigger -->
 <button class="secret-gear" onclick="unlockAdminViaPin()" title="Admin Setup">⚙</button>
@@ -641,32 +651,54 @@ Wallet Balance එකෙන් මුදල් අඩු කර Order එක ත
         reader.readAsDataURL(fileInput.files[0]);
     }
 
-    async function redeemVoucher() {
-        const code = document.getElementById('redeem-code-input').value.trim().toUpperCase();
-        if (!VOUCHER_CODES[code]) return alert("❌ වලංගු නොවන Voucher Code එකකි!");
-        
-        const usedKey = 'redeemed_' + currentUser.id + '_' + code;
-        if (localStorage.getItem(usedKey)) return alert("❌ ඔබ දැනටමත් මෙම Code එක භාවිතා කර ඇත!");
+        async function applyRedeemCode() {
+        const codeInput = document.getElementById('redeem-code-input');
+        const code = codeInput.value.trim().toUpperCase();
+        if (!code) return alert("කරුණාකර Redeem Code එක ඇතුළත් කරන්න!");
 
-        const addAmt = VOUCHER_CODES[code];
-        const newBal = Number(userProfile.wallet_balance || 0) + addAmt;
-        
-        await sb.from('profiles').update({ wallet_balance: newBal }).eq('id', currentUser.id);
-        await sb.from('wallet_requests').insert([{
+        // 1. Database එකෙන් Code එක පරීක්ෂා කිරීම
+        const { data: codeData, error } = await db
+            .from('redeem_codes')
+            .select('*')
+            .eq('code', code)
+            .single();
+
+        if (error || !codeData) {
+            return alert("❌ වැරදි Redeem Code එකක්!");
+        }
+
+        if (codeData.is_used) {
+            return alert("❌ මෙම Redeem Code එක දැනටමත් වෙනත් අයෙකු විසින් පාවිච්චි කර ඇත!");
+        }
+
+        // 2. Code එක 'Used' ලෙස Mark කිරීම (නැවත පාවිච්චි කළ නොහැකි වීමට)
+        const { error: updateCodeErr } = await db
+            .from('redeem_codes')
+            .update({ is_used: true, used_by: currentUser.email })
+            .eq('id', codeData.id)
+            .eq('is_used', false);
+
+        if (updateCodeErr) {
+            return alert("දෝෂයක් ඇති විය. නැවත උත්සාහ කරන්න.");
+        }
+
+        // 3. User ගේ Wallet Balance එකට මුදල් එකතු කිරීම
+        const newBal = Number(userProfile.wallet_balance) + Number(codeData.amount);
+        await db.from('profiles').update({ wallet_balance: newBal }).eq('id', currentUser.id);
+        await db.from('wallet_requests').insert({
             user_id: currentUser.id,
             user_email: currentUser.email,
-            method: 'Voucher Redeem',
-            amount: addAmt,
+            method: 'Redeem Code',
+            amount: codeData.amount,
             reference: code,
             status: 'approved'
-        }]);
+        });
 
-        localStorage.setItem(usedKey, 'true');
-        await fetchUserProfile();
-        updateUI();
-        loadWalletHistory();
-        alert(`🎉 සුභ පැතුම්! Rs. ${addAmt} ක් ඔබේ Wallet එකට එකතු විය!`);
+        codeInput.value = '';
+        alert(`🎉 සාර්ථකයි! ඔබේ Wallet එකට Rs. ${codeData.amount} ක් එකතු විය.`);
+        await loadUserProfile();
     }
+
 
     async function loadWalletHistory() {
         const { data } = await sb.from('wallet_requests').select('*').eq('user_id', currentUser.id).order('id', { ascending: false });
@@ -830,6 +862,20 @@ Wallet Balance එකෙන් මුදල් අඩු කර Order එක ත
         if (!confirm("මෙම Package එක මකන්නද?")) return;
         await sb.from('packages').delete().eq('id', id);
         await loadPackages();
+        loadAdminData();
+    }
+
+        async function createRedeemCode() {
+        const code = document.getElementById('new-redeem-code').value.trim().toUpperCase();
+        const amount = Number(document.getElementById('new-redeem-amt').value);
+        if (!code || !amount) return alert("Code එක සහ මුදල ඇතුළත් කරන්න!");
+
+        const { error } = await db.from('redeem_codes').insert({ code, amount });
+        if (error) return alert("මෙම Code එක දැනටමත් ඇත හෝ දෝෂයකි!");
+
+        document.getElementById('new-redeem-code').value = '';
+        document.getElementById('new-redeem-amt').value = '';
+        alert(`✅ Redeem Code (${code} - Rs. ${amount}) සාදන ලදී!`);
         loadAdminData();
     }
 
