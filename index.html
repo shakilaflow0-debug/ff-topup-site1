@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Top-Up Store</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --reseller: #16a34a;
+        }
+        body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 15px; }
+        .container { max-width: 500px; margin: auto; }
+        
+        /* Header & Reseller Bar */
+        header { text-align: center; padding: 15px 0; }
+        header h1 { margin: 0; font-size: 24px; color: var(--primary); }
+        .reseller-box { background: #e2e8f0; padding: 10px; border-radius: 10px; display: flex; gap: 8px; margin-bottom: 20px; }
+        .reseller-box input { flex: 1; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; }
+        .reseller-box button { background: var(--text); color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .badge { display: none; background: var(--reseller); color: white; text-align: center; padding: 8px; border-radius: 8px; margin-bottom: 15px; font-weight: bold; font-size: 14px; }
+
+        /* Cards & Sections */
+        .card { background: var(--card); padding: 18px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 15px; }
+        .step-title { font-weight: bold; margin-bottom: 10px; display: block; color: var(--primary); }
+        input[type="text"] { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+
+        /* Packages Grid */
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .pkg { border: 2px solid #e2e8f0; padding: 12px; border-radius: 10px; text-align: center; cursor: pointer; transition: 0.2s; }
+        .pkg.selected { border-color: var(--primary); background: #eff6ff; }
+        .pkg-name { font-weight: bold; font-size: 15px; }
+        .pkg-price { color: var(--primary); font-weight: bold; margin-top: 5px; font-size: 14px; }
+        .reseller-active .pkg-price { color: var(--reseller); }
+
+        /* Bank & Submit */
+        .bank-info { background: #f1f5f9; padding: 12px; border-radius: 8px; font-size: 14px; line-height: 1.6; }
+        .btn-order { width: 100%; background: #25D366; color: white; border: none; padding: 15px; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        .btn-order:hover { opacity: 0.9; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1 id="store-title">⚡ QUICK TOP-UP</h1>
+        <p style="margin:5px 0 0; font-size:13px; color:#64748b;">Fast, Safe & Instant Delivery</p>
+    </header>
+
+    <!-- Reseller Key Section -->
+    <div class="reseller-box" id="reseller-bar">
+        <input type="password" id="key-input" placeholder="Reseller Key ඇතුළත් කරන්න...">
+        <button onclick="checkKey()">Unlock</button>
+    </div>
+    <div class="badge" id="reseller-badge">✅ Reseller Mode Active (Discount Prices)</div>
+
+    <!-- Step 1: Player ID -->
+    <div class="card">
+        <span class="step-title">1. Player ID එක ඇතුළත් කරන්න</span>
+        <input type="text" id="player-id" placeholder="Ex: 123456789">
+    </div>
+
+    <!-- Step 2: Packages -->
+    <div class="card">
+        <span class="step-title">2. Package එක තෝරන්න</span>
+        <div class="grid" id="package-list"></div>
+    </div>
+
+    <!-- Step 3: Payment & Order -->
+    <div class="card">
+        <span class="step-title">3. මුදල් ගෙවීමේ විස්තර (Bank Details)</span>
+        <div class="bank-info" id="bank-details"></div>
+        <p style="font-size: 12px; color: #64748b; margin-top: 10px;">
+            * පහත බොත්තම එබූ පසු WhatsApp වෙත යොමු වේ. එහිදී Payment Receipt එක Send කරන්න.
+        </p>
+        <button class="btn-order" onclick="sendOrder()">WhatsApp හරහා Order කරන්න</button>
+    </div>
+</div>
+
+<script>
+    // ==========================================
+    // පහත විස්තර ඔබට කැමති පරිදි වෙනස් (Edit) කරගන්න
+    // ==========================================
+    const CONFIG = {
+        storeName: "⚡ SL GAMING TOP-UP",
+        whatsappNumber: "94771234567", // ඔබේ WhatsApp අංකය (94 සමග දාන්න)
+        resellerKey: "VIP2026", // Resellers ලට දෙන Secret Key එක
+        bankDetails: `
+            <b>Bank:</b> Commercial Bank<br>
+            <b>Account No:</b> 8001234567<br>
+            <b>Name:</b> K. Perera<br>
+            <b>Branch:</b> Colombo
+        `,
+        // Packages (name: නම, normal: සාමාන්‍ය මිල, reseller: Reseller මිල)
+        packages: [
+            { name: "💎 100 Diamonds", normal: 320, reseller: 290 },
+            { name: "💎 310 Diamonds", normal: 950, reseller: 880 },
+            { name: "💎 520 Diamonds", normal: 1550, reseller: 1450 },
+            { name: "💎 1060 Diamonds", normal: 3100, reseller: 2900 },
+            { name: "🎫 Weekly Membership", normal: 550, reseller: 500 },
+            { name: "🎫 Monthly Membership", normal: 2600, reseller: 2450 }
+        ]
+    };
+    // ==========================================
+
+    let isReseller = false;
+    let selectedPkg = null;
+
+    // Initial Load
+    document.getElementById('store-title').innerText = CONFIG.storeName;
+    document.getElementById('bank-details').innerHTML = CONFIG.bankDetails;
+    renderPackages();
+
+    function renderPackages() {
+        const list = document.getElementById('package-list');
+        list.innerHTML = '';
+        CONFIG.packages.forEach((pkg, index) => {
+            const price = isReseller ? pkg.reseller : pkg.normal;
+            const div = document.createElement('div');
+            div.className = 'pkg' + (selectedPkg === index ? ' selected' : '');
+            div.onclick = () => { selectedPkg = index; renderPackages(); };
+            div.innerHTML = `
+                <div class="pkg-name">${pkg.name}</div>
+                <div class="pkg-price">Rs. ${price}</div>
+            `;
+            list.appendChild(div);
+        });
+    }
+
+    function checkKey() {
+        const input = document.getElementById('key-input').value;
+        if (input === CONFIG.resellerKey) {
+            isReseller = true;
+            document.body.classList.add('reseller-active');
+            document.getElementById('reseller-bar').style.display = 'none';
+            document.getElementById('reseller-badge').style.display = 'block';
+            renderPackages();
+            alert("Reseller මිල ගණන් Active විය!");
+        } else {
+            alert("වැරදි Key එකක්! කරුණාකර නැවත පරීක්ෂා කරන්න.");
+        }
+    }
+
+    function sendOrder() {
+        const playerId = document.getElementById('player-id').value.trim();
+        if (!playerId) return alert("කරුණාකර Player ID එක ඇතුළත් කරන්න!");
+        if (selectedPkg === null) return alert("කරුණාකර Package එකක් තෝරන්න!");
+
+        const pkg = CONFIG.packages[selectedPkg];
+        const price = isReseller ? pkg.reseller : pkg.normal;
+        const userType = isReseller ? "RESELLER ORDER 🟢" : "CUSTOMER ORDER 🔵";
+
+        const message = `*${CONFIG.storeName}*
+-------------------------
+*Type:* ${userType}
+*Player ID:* ${playerId}
+*Package:* ${pkg.name}
+*Price:* Rs. ${price}
+-------------------------
+මම මුදල් ගෙවූ Receipt එක පහතින් එවන්නම්.`;
+
+        const url = `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(message)}`;
+        window.open(url, '_blank');
+    }
+</script>
+
+</body>
+</html>
