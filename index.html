@@ -869,7 +869,7 @@ Wallet Balance එකෙන් මුදල් අඩු කර Order එක ත
         loadAdminData();
     }
 
-        async function createRedeemCode() {
+        async function supabase() {
         const code = document.getElementById('new-redeem-code').value.trim().toUpperCase();
         const amount = Number(document.getElementById('new-redeem-amt').value);
         if (!code || !amount) return alert("Code එක සහ මුදල ඇතුළත් කරන්න!");
