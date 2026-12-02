@@ -56,6 +56,11 @@
         <button onclick="checkKey()">Unlock</button>
     </div>
     <div class="badge" id="reseller-badge">✅ Reseller Mode Active (Discount Prices)</div>
+        <!-- Reseller Credit Balance Box -->
+    <div id="wallet-box" style="display: none; background: #1e293b; color: #fff; padding: 12px 15px; border-radius: 10px; margin-bottom: 15px; justify-content: space-between; align-items: center;">
+        <span style="font-size: 14px;">💳 Credit Balance:</span>
+        <strong style="font-size: 18px; color: #4ade80;">Rs. <span id="credit-amount">0</span></strong>
+    </div>
 
     <!-- Step 1: Player ID -->
     <div class="card">
@@ -87,7 +92,12 @@
     const CONFIG = {
         storeName: "⚡ GANING YOHAN STORE",
         whatsappNumber: "94753481962", // ඔබේ WhatsApp අංකය (94 සමග දාන්න)
-        resellerKey: "GYVIP5460", // Resellers ලට දෙන Secret Key එක
+               // Resellers ලගේ Keys සහ එයාලගේ Credit Balance එක
+        resellers: {
+            "GYVIP5460": { name: "Reseller 1", balance: 5000 },
+            "KAMAL2026": { name: "Kamal", balance: 2500 }
+        },
+
         bankDetails: `
             <b>Bank:</b> Commercial Bank<br>
             <b>Account No:</b> 8001234567<br>
@@ -109,6 +119,8 @@
     // ==========================================
 
     let isReseller = false;
+    let currentKey = null;
+    let currentBalance = 0;
     let selectedPkg = null;
 
     // Initial Load
@@ -133,27 +145,50 @@
     }
 
     function checkKey() {
-        const input = document.getElementById('key-input').value;
-        if (input === CONFIG.resellerKey) {
+        const input = document.getElementById('key-input').value.trim();
+        if (CONFIG.resellers[input]) {
             isReseller = true;
+            currentKey = input;
+            // කලින් Order දාලා ඉතුරු වුණ Balance එකක් තියේ නම් ඒක ගන්නවා, නැත්නම් CONFIG එකේ ගාණ ගන්නවා
+            const savedBal = localStorage.getItem('bal_' + input);
+            currentBalance = savedBal !== null ? Number(savedBal) : CONFIG.resellers[input].balance;
+
             document.body.classList.add('reseller-active');
             document.getElementById('reseller-bar').style.display = 'none';
             document.getElementById('reseller-badge').style.display = 'block';
+            document.getElementById('wallet-box').style.display = 'flex';
+            document.getElementById('credit-amount').innerText = currentBalance;
+            
             renderPackages();
-            alert("Reseller මිල ගණන් Active විය!");
+            alert("Reseller මිල ගණන් Active විය! ඔබේ Balance එක: Rs. " + currentBalance);
         } else {
             alert("වැරදි Key එකක්! කරුණාකර නැවත පරීක්ෂා කරන්න.");
         }
     }
 
-    function sendOrder() {
+
+        function sendOrder() {
         const playerId = document.getElementById('player-id').value.trim();
         if (!playerId) return alert("කරුණාකර Player ID එක ඇතුළත් කරන්න!");
         if (selectedPkg === null) return alert("කරුණාකර Package එකක් තෝරන්න!");
 
         const pkg = CONFIG.packages[selectedPkg];
         const price = isReseller ? pkg.reseller : pkg.normal;
-        const userType = isReseller ? "RESELLER ORDER 🟢" : "CUSTOMER ORDER 🔵";
+        let userType = "CUSTOMER ORDER 🔵";
+        let paymentNote = "මම මුදල් ගෙවූ Receipt එක පහතින් එවන්නම්.";
+
+        // Reseller කෙනෙක් නම් Credit Balance එක පරීක්ෂා කර අඩු කිරීම
+        if (isReseller) {
+            if (currentBalance < price) {
+                return alert("❌ ඔබේ Credit Balance එක ප්‍රමාණවත් නැත! කරුණාකර ගිණුම Top-up කරගන්න.");
+            }
+            currentBalance -= price;
+            localStorage.setItem('bal_' + currentKey, currentBalance);
+            document.getElementById('credit-amount').innerText = currentBalance;
+            
+            userType = `RESELLER ORDER 🟢 (${CONFIG.resellers[currentKey].name})`;
+            paymentNote = `Paid via Credit Balance ✅\n*Remaining Balance:* Rs. ${currentBalance}`;
+        }
 
         const message = `*${CONFIG.storeName}*
 -------------------------
@@ -162,11 +197,12 @@
 *Package:* ${pkg.name}
 *Price:* Rs. ${price}
 -------------------------
-මම මුදල් ගෙවූ Receipt එක පහතින් එවන්නම්.`;
+${paymentNote}`;
 
-        const url = `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(message)}`;
+        const url = `https://wa.me{CONFIG.whatsappNumber}?text=${encodeURIComponent(message)}`;
         window.open(url, '_blank');
     }
+
 </script>
 
 </body>
