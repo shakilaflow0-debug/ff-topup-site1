@@ -199,7 +199,7 @@
 -------------------------
 ${paymentNote}`;
 
-        const url = `https://wa.me{CONFIG.whatsappNumber}?text=${encodeURIComponent(message)}`;
+        const url = `https://wa.me{CONFIG.whatsappNumber}?text={encodeURIComponent(message)}`;
         window.open(url, '_blank');
     }
 
