@@ -874,7 +874,7 @@ Wallet Balance එකෙන් මුදල් අඩු කර Order එක ත
         const amount = Number(document.getElementById('new-redeem-amt').value);
         if (!code || !amount) return alert("Code එක සහ මුදල ඇතුළත් කරන්න!");
 
-        const { error } = await db.from('redeem_codes').insert({ code, amount });
+        const { error } = await supabase.from('redeem_codes').insert({ code, amount });
         if (error) return alert("මෙම Code එක දැනටමත් ඇත හෝ දෝෂයකි!");
 
         document.getElementById('new-redeem-code').value = '';
