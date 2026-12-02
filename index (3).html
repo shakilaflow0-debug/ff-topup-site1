@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GANING YOHAN STORE - Top-Up & Wallet</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #0f172a;
+            --muted: #64748b;
+            --reseller: #16a34a;
+            --border: #e2e8f0;
+        }
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+        body { background: var(--bg); color: var(--text); margin: 0; padding: 15px; }
+        .container { max-width: 520px; margin: auto; }
+        
+        /* Top Navbar */
+        .navbar { display: flex; justify-content: space-between; align-items: center; background: var(--card); padding: 12px 16px; border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.04); margin-bottom: 15px; }
+        .brand { font-weight: 800; font-size: 17px; color: var(--primary); display: flex; align-items: center; gap: 6px; }
+        .wallet-pill { background: #eff6ff; border: 1.5px solid #bfdbfe; color: var(--primary-dark); padding: 7px 13px; border-radius: 20px; font-weight: 700; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: 0.2s; }
+        .wallet-pill:hover { background: #dbeafe; }
+
+        /* Reseller Bar */
+        .reseller-box { background: #e2e8f0; padding: 8px; border-radius: 10px; display: flex; gap: 8px; margin-bottom: 15px; }
+        .reseller-box input { flex: 1; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; outline: none; font-size: 14px; }
+        .reseller-box button { background: var(--text); color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px; }
+        .badge { display: none; background: var(--reseller); color: white; text-align: center; padding: 8px; border-radius: 10px; margin-bottom: 15px; font-weight: 700; font-size: 13px; }
+
+        /* Cards & Inputs */
+        .card { background: var(--card); padding: 18px; border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.04); margin-bottom: 15px; }
+        .step-title { font-weight: 700; margin-bottom: 10px; display: block; color: var(--text); font-size: 15px; }
+        input[type="text"], input[type="number"], select { width: 100%; padding: 12px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 15px; outline: none; transition: 0.2s; background: #fff; }
+        input:focus, select:focus { border-color: var(--primary); }
+
+        /* Packages Grid */
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .pkg { border: 2px solid var(--border); padding: 13px 10px; border-radius: 12px; text-align: center; cursor: pointer; transition: 0.2s; }
+        .pkg:hover { border-color: #93c5fd; }
+        .pkg.selected { border-color: var(--primary); background: #eff6ff; }
+        .pkg-name { font-weight: 700; font-size: 14px; }
+        .pkg-price { color: var(--primary); font-weight: 800; margin-top: 5px; font-size: 14px; }
+        .reseller-active .pkg-price { color: var(--reseller); }
+
+        /* Buttons */
+        .btn-primary { width: 100%; background: var(--primary); color: white; border: none; padding: 14px; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 10px; transition: 0.2s; display: flex; justify-content: center; align-items: center; gap: 8px; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; }
+        .btn-back { background: transparent; border: none; color: var(--muted); font-weight: 700; font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 5px; margin-bottom: 12px; padding: 0; }
+
+        /* Wallet View Styles */
+        .balance-banner { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: white; padding: 20px; border-radius: 16px; margin-bottom: 15px; position: relative; overflow: hidden; }
+        .balance-label { font-size: 11px; letter-spacing: 1px; color: #94a3b8; font-weight: 700; text-transform: uppercase; }
+        .balance-amount { font-size: 28px; font-weight: 800; margin: 4px 0; color: #ffffff; }
+        .balance-usdt { font-size: 13px; color: #38bdf8; font-weight: 600; }
+
+        /* Payment Method Tabs (5 Methods) */
+        .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 15px; }
+        .tab-btn { background: #f8fafc; border: 1.5px solid var(--border); padding: 9px 4px; border-radius: 10px; font-size: 11px; font-weight: 700; cursor: pointer; text-align: center; color: var(--muted); transition: 0.2s; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+        .tab-btn.active { background: #eff6ff; border-color: var(--primary); color: var(--primary); }
+        .tab-icon { font-size: 16px; }
+
+        /* Info Boxes & Copy */
+        .pay-box { background: #f8fafc; border: 1.5px solid var(--border); padding: 14px; border-radius: 12px; margin-bottom: 14px; }
+        .copy-row { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+        .big-num { font-size: 18px; font-weight: 800; color: var(--text); letter-spacing: 0.5px; }
+        .btn-copy { background: #e2e8f0; border: none; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; color: var(--text); }
+        .btn-copy:active { background: #cbd5e1; }
+
+        /* Warning Boxes */
+        .warn-red { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 12px; border-radius: 10px; font-size: 12px; margin-top: 12px; line-height: 1.5; }
+        .warn-yellow { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; padding: 10px 12px; border-radius: 10px; font-size: 12px; margin-top: 10px; line-height: 1.5; }
+
+        /* File Upload Box */
+        .upload-area { border: 2px dashed #cbd5e1; border-radius: 10px; padding: 15px; text-align: center; cursor: pointer; background: #f8fafc; margin-top: 8px; }
+        .upload-area:hover { border-color: var(--primary); background: #eff6ff; }
+        #slip-preview { max-width: 100%; max-height: 160px; border-radius: 8px; margin-top: 10px; display: none; border: 1px solid #cbd5e1; }
+
+        /* Activity List */
+        .activity-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+        .activity-item:last-child { border-bottom: none; }
+        .status-pill { padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+        .status-pending { background: #fef3c7; color: #b45309; }
+        .status-done { background: #dcfce7; color: #15803d; }
+
+        /* Toast Notification */
+        #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #0f172a; color: white; padding: 12px 20px; border-radius: 30px; font-size: 13px; font-weight: 600; display: none; z-index: 1000; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Top Bar -->
+    <div class="navbar">
+        <div class="brand" id="store-title">⚡ GANING YOHAN STORE</div>
+        <button class="wallet-pill" onclick="toggleView('wallet')">
+            💳 LKR <span id="nav-balance">0.00</span>
+        </button>
+    </div>
+
+    <!-- ==================== STORE VIEW ==================== -->
+    <div id="store-view">
+        <!-- Reseller Key Bar -->
+        <div class="reseller-box" id="reseller-bar">
+            <input type="password" id="key-input" placeholder="Reseller Key ඇතුළත් කරන්න...">
+            <button onclick="checkKey()">Unlock</button>
+        </div>
+        <div class="badge" id="reseller-badge">✅ Reseller Mode Active (Discount Prices)</div>
+
+        <!-- Step 1: Player ID -->
+        <div class="card">
+            <span class="step-title">1. Player ID එක ඇතුළත් කරන්න</span>
+            <input type="text" id="player-id" placeholder="Ex: 123456789">
+        </div>
+
+        <!-- Step 2: Packages -->
+        <div class="card">
+            <span class="step-title">2. Package එක තෝරන්න</span>
+            <div class="grid" id="package-list"></div>
+        </div>
+
+        <!-- Step 3: API Instant Checkout -->
+        <div class="card">
+            <span class="step-title">3. Wallet Balance මගින් Order කරන්න</span>
+            <div style="background: #f8fafc; padding: 12px; border-radius: 10px; font-size: 13px; color: var(--muted); line-height: 1.5;">
+                ඔබගේ Wallet Balance එක: <strong style="color: var(--text);">LKR <span id="checkout-balance">0.00</span></strong><br>
+                Balance මදි නම් උඩ ඇති <b>Wallet Button</b> එක Click කර EZ Cash, Bank Slip, Reload හෝ Binance මගින් Top-up කරගන්න.
+            </div>
+            <button class="btn-primary" id="btn-order-api" onclick="submitApiOrder()">
+                ⚡ Instant Top-Up Order කරන්න
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== WALLET VIEW ==================== -->
+    <div id="wallet-view" style="display: none;">
+        <button class="btn-back" onclick="toggleView('store')">← Store එකට ආපසු යන්න</button>
+
+        <!-- Total Balance Banner -->
+        <div class="balance-banner">
+            <div class="balance-label">TOTAL BALANCE</div>
+            <div class="balance-amount">LKR <span id="wallet-balance">0.00</span></div>
+            <div class="balance-usdt">💲 <span id="wallet-usdt">0.00</span> USDT</div>
+        </div>
+
+        <!-- Payment Method Tabs -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('ezcash', this)">
+                <span class="tab-icon">📱</span>EZ Cash
+            </button>
+            <button class="tab-btn" onclick="switchTab('bank', this)">
+                <span class="tab-icon">🏦</span>Bank Slip
+            </button>
+            <button class="tab-btn" onclick="switchTab('reload', this)">
+                <span class="tab-icon">📲</span>Reload
+            </button>
+            <button class="tab-btn" onclick="switchTab('binance', this)">
+                <span class="tab-icon">🟡</span>Binance
+            </button>
+            <button class="tab-btn" onclick="switchTab('redeem', this)">
+                <span class="tab-icon">🎁</span>Redeem
+            </button>
+        </div>
+
+        <!-- 1. EZ CASH TAB -->
+        <div id="tab-ezcash" class="card tab-content">
+            <div class="pay-box">
+                <div style="font-size: 12px; color: var(--muted);">Send Payment To (EZ Cash)</div>
+                <div class="copy-row">
+                    <div>
+                        <div class="big-num">0776660845</div>
+                        <div style="font-size: 12px; font-weight: 700; color: var(--primary);">GANING YOHAN STORE</div>
+                    </div>
+                    <button class="btn-copy" onclick="copyText('0776660845')">📋 COPY</button>
+                </div>
+            </div>
+
+            <label class="step-title" style="font-size: 13px;">Transaction RN Number</label>
+            <input type="text" id="ez-rn" maxlength="14" placeholder="# 14-Digit RN Number" oninput="validateRN()">
+            <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 5px;">
+                <span>ⓘ Must be exactly 14 digits from EZ Cash SMS.</span>
+                <span id="rn-count" style="font-weight: 700;">0/14</span>
+            </div>
+
+            <button class="btn-primary" id="btn-ez-submit" disabled onclick="submitWalletApi('EZ Cash')">
+                🔒 ENTER 14-DIGIT RN NUMBER
+            </button>
+
+            <div class="warn-red">
+                <b>⛔ DO NOT send EZ Cash using:</b><br>
+                🏦 Bank Apps &nbsp;|&nbsp; 🛒 Cargills / Food City &nbsp;|&nbsp; 🏪 Keells &nbsp;|&nbsp; 🏧 Pay & Go Machines<br><br>
+                ⚠ <b>RN Number is MANDATORY</b> to verify your payment. Without it, we cannot verify or credit your wallet.
+            </div>
+        </div>
+
+        <!-- 2. BANK TRANSFER SLIP UPLOAD TAB -->
+        <div id="tab-bank" class="card tab-content" style="display: none;">
+            <div class="pay-box">
+                <div style="font-size: 12px; color: var(--muted); margin-bottom: 4px;">Bank Account Details</div>
+                <div id="bank-info-box" style="font-size: 13px; line-height: 1.6;"></div>
+            </div>
+
+            <label class="step-title" style="font-size: 13px;">Deposited Amount (LKR)</label>
+            <input type="number" id="bank-amount" placeholder="Ex: 1000" style="margin-bottom: 12px;">
+
+            <label class="step-title" style="font-size: 13px;">Upload Bank Transfer Slip</label>
+            <div class="upload-area" onclick="document.getElementById('slip-file').click()">
+                <div style="font-size: 24px;">📄</div>
+                <div style="font-size: 13px; font-weight: 600; color: var(--primary);">Click to Select Receipt Image</div>
+                <div style="font-size: 11px; color: var(--muted);">JPG, PNG supported</div>
+                <img id="slip-preview" alt="Slip Preview">
+            </div>
+            <input type="file" id="slip-file" accept="image/*" style="display: none;" onchange="previewSlip(event)">
+
+            <button class="btn-primary" onclick="submitWalletApi('Bank Transfer')">
+                ✅ SUBMIT BANK SLIP
+            </button>
+        </div>
+
+        <!-- 3. DIALOG / MOBITEL RELOAD TAB -->
+        <div id="tab-reload" class="card tab-content" style="display: none;">
+            <div class="pay-box">
+                <div style="font-size: 12px; color: var(--muted); margin-bottom: 6px;">Send Reload To Below Numbers:</div>
+                <div class="copy-row" style="margin-bottom: 8px;">
+                    <div><span style="font-size: 12px; font-weight: 700; color: #dc2626;">DIALOG:</span> <b id="dialog-num-display">0776660845</b></div>
+                    <button class="btn-copy" onclick="copyText(CONFIG.dialogNumber)">📋 COPY</button>
+                </div>
+                <div class="copy-row">
+                    <div><span style="font-size: 12px; font-weight: 700; color: #16a34a;">MOBITEL:</span> <b id="mobitel-num-display">0710000000</b></div>
+                    <button class="btn-copy" onclick="copyText(CONFIG.mobitelNumber)">📋 COPY</button>
+                </div>
+            </div>
+
+            <label class="step-title" style="font-size: 13px;">Select Network</label>
+            <select id="reload-network" style="margin-bottom: 10px;">
+                <option value="Dialog">Dialog</option>
+                <option value="Mobitel">Mobitel</option>
+            </select>
+
+            <label class="step-title" style="font-size: 13px;">Reload Amount (LKR)</label>
+            <input type="number" id="reload-amount" placeholder="Ex: 500" style="margin-bottom: 10px;">
+
+            <label class="step-title" style="font-size: 13px;">Sender Number / Reference ID</label>
+            <input type="text" id="reload-ref" placeholder="Reload දැමූ අංකය හෝ Ref ID එක">
+
+            <button class="btn-primary" onclick="submitWalletApi('Mobile Reload')">
+                📲 SUBMIT RELOAD REQUEST
+            </button>
+        </div>
+
+        <!-- 4. BINANCE TAB -->
+        <div id="tab-binance" class="card tab-content" style="display: none;">
+            <div class="pay-box">
+                <div style="font-size: 12px; color: var(--muted);">Binance Pay ID / UID</div>
+                <div class="copy-row">
+                    <div>
+                        <div class="big-num" id="binance-id-display">123456789</div>
+                        <div style="font-size: 12px; color: #d97706; font-weight: 700;">Rate: 1 USDT = Rs. <span id="usdt-rate-display">300</span></div>
+                    </div>
+                    <button class="btn-copy" onclick="copyText(CONFIG.binancePayId)">📋 COPY PAY ID</button>
+                </div>
+            </div>
+
+            <label class="step-title" style="font-size: 13px;">Binance Order ID</label>
+            <input type="text" id="binance-order-id" placeholder="Enter Binance Order ID" style="margin-bottom: 10px;">
+
+            <label class="step-title" style="font-size: 13px;">Amount (USDT)</label>
+            <input type="number" id="binance-usdt" placeholder="Ex: 5">
+
+            <button class="btn-primary" onclick="submitWalletApi('Binance Pay')">
+                ✅ SUBMIT BINANCE TOP-UP
+            </button>
+        </div>
+
+        <!-- 5. REDEEM TAB -->
+        <div id="tab-redeem" class="card tab-content" style="display: none;">
+            <div style="text-align: center; padding: 10px 0;">
+                <div style="font-size: 32px;">🎁</div>
+                <h3 style="margin: 5px 0;">Redeem Voucher Code</h3>
+                <p style="font-size: 13px; color: var(--muted); margin: 0 0 15px;">ඔබ ලබාගත් Gift / Top-up Code එක පහතින් ඇතුළත් කරන්න.</p>
+            </div>
+            <input type="text" id="redeem-input" placeholder="Enter Voucher Code (Ex: YOHAN500)" style="text-transform: uppercase; text-align: center; font-weight: 700;">
+            <button class="btn-primary" onclick="redeemCode()">
+                ⚡ REDEEM NOW
+            </button>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="card">
+            <span class="step-title">Recent Activity</span>
+            <div id="activity-list">
+                <div style="font-size: 13px; color: var(--muted); text-align: center; padding: 10px;">තවම ගනුදෙනු කිසිවක් නොමැත.</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+    // =========================================================================
+    // 1. STORE CONFIGURATION & API ENDPOINTS (පසුව API සම්බන්ධ කරන තැන)
+    // =========================================================================
+    const CONFIG = {
+        storeName: "⚡ GANING YOHAN STORE",
+        
+        // ඔබේ API URLs (API එක සෑදූ පසු මෙතැනට Link දාන්න)
+        api: {
+            enabled: false, // API එක සම්බන්ධ කළ පසු මෙය true කරන්න
+            walletTopupUrl: "https://your-api-domain.com/api/wallet/deposit",
+            placeOrderUrl: "https://your-api-domain.com/api/orders/create",
+            apiKey: "YOUR_SECRET_API_KEY"
+        },
+
+        // Payment Details
+        ezCashNumber: "0776660845",
+        dialogNumber: "0776660845",
+        mobitelNumber: "0710000000", // ඔබේ Mobitel අංකය මෙතැනට දාන්න
+        binancePayId: "123456789",
+        usdtRate: 300,
+        bankDetailsHtml: `
+            <b>Bank:</b> Commercial Bank<br>
+            <b>Account No:</b> 8001234567<br>
+            <b>Account Name:</b> K. Perera<br>
+            <b>Branch:</b> Colombo
+        `,
+
+        // Reseller Keys
+        resellerKeys: ["GYVIP5460"],
+
+        // Instant Auto-Redeem Voucher Codes
+        redeemCodes: {
+            "YOHAN500": 500,
+            "WELCOME100": 100
+        },
+
+        // Top-Up Packages
+        packages: [
+            { id: "ff_100", name: "💎 100 Diamonds", normal: 320, reseller: 290 },
+            { id: "ff_310", name: "💎 310 Diamonds", normal: 950, reseller: 880 },
+            { id: "ff_520", name: "💎 520 Diamonds", normal: 1550, reseller: 1450 },
+            { id: "ff_1060", name: "💎 1060 Diamonds", normal: 3100, reseller: 2900 },
+            { id: "ff_weekly", name: "🎫 Weekly Membership", normal: 550, reseller: 500 },
+            { id: "ff_monthly", name: "🎫 Monthly Membership", normal: 2600, reseller: 2450 }
+        ]
+    };
+    // =========================================================================
+
+    let isReseller = false;
+    let selectedPkg = null;
+    let slipBase64 = null;
+    let walletBalance = Number(localStorage.getItem('yohan_wallet_bal')) || 0;
+    let activities = JSON.parse(localStorage.getItem('yohan_activities')) || [];
+
+    // Initialize UI
+    document.getElementById('store-title').innerText = CONFIG.storeName;
+    document.getElementById('bank-info-box').innerHTML = CONFIG.bankDetailsHtml;
+    document.getElementById('dialog-num-display').innerText = CONFIG.dialogNumber;
+    document.getElementById('mobitel-num-display').innerText = CONFIG.mobitelNumber;
+    document.getElementById('binance-id-display').innerText = CONFIG.binancePayId;
+    document.getElementById('usdt-rate-display').innerText = CONFIG.usdtRate;
+    updateBalanceUI();
+    renderPackages();
+    renderActivities();
+
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.innerText = msg;
+        t.style.display = 'block';
+        setTimeout(() => { t.style.display = 'none'; }, 3500);
+    }
+
+    function copyText(text) {
+        navigator.clipboard.writeText(text);
+        showToast("Copied: " + text);
+    }
+
+    function toggleView(view) {
+        document.getElementById('store-view').style.display = view === 'store' ? 'block' : 'none';
+        document.getElementById('wallet-view').style.display = view === 'wallet' ? 'block' : 'none';
+    }
+
+    function switchTab(tabName, btn) {
+        document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+        document.getElementById('tab-' + tabName).style.display = 'block';
+        btn.classList.add('active');
+    }
+
+    function updateBalanceUI() {
+        const formatted = walletBalance.toFixed(2);
+        const usdt = (walletBalance / CONFIG.usdtRate).toFixed(2);
+        document.getElementById('nav-balance').innerText = formatted;
+        document.getElementById('checkout-balance').innerText = formatted;
+        document.getElementById('wallet-balance').innerText = formatted;
+        document.getElementById('wallet-usdt').innerText = usdt;
+        localStorage.setItem('yohan_wallet_bal', walletBalance);
+    }
+
+    function renderPackages() {
+        const list = document.getElementById('package-list');
+        list.innerHTML = '';
+        CONFIG.packages.forEach((pkg, index) => {
+            const price = isReseller ? pkg.reseller : pkg.normal;
+            const div = document.createElement('div');
+            div.className = 'pkg' + (selectedPkg === index ? ' selected' : '');
+            div.onclick = () => { selectedPkg = index; renderPackages(); };
+            div.innerHTML = `
+                <div class="pkg-name">${pkg.name}</div>
+                <div class="pkg-price">Rs. ${price}</div>
+            `;
+            list.appendChild(div);
+        });
+    }
+
+    function checkKey() {
+        const input = document.getElementById('key-input').value.trim();
+        if (CONFIG.resellerKeys.includes(input)) {
+            isReseller = true;
+            document.body.classList.add('reseller-active');
+            document.getElementById('reseller-bar').style.display = 'none';
+            document.getElementById('reseller-badge').style.display = 'block';
+            renderPackages();
+            showToast("✅ Reseller Discount Prices Active!");
+        } else {
+            alert("වැරදි Reseller Key එකක්!");
+        }
+    }
+
+    // Validate 14-digit EZ Cash RN Number
+    function validateRN() {
+        const input = document.getElementById('ez-rn');
+        input.value = input.value.replace(/\D/g, ''); // Numbers only
+        const len = input.value.length;
+        document.getElementById('rn-count').innerText = `${len}/14`;
+        const btn = document.getElementById('btn-ez-submit');
+        if (len === 14) {
+            btn.disabled = false;
+            btn.innerText = "✅ SUBMIT EZ CASH RN";
+        } else {
+            btn.disabled = true;
+            btn.innerText = "🔒 ENTER 14-DIGIT RN NUMBER";
+        }
+    }
+
+    // Preview Bank Slip Image
+    function previewSlip(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            slipBase64 = e.target.result;
+            const img = document.getElementById('slip-preview');
+            img.src = slipBase64;
+            img.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+    }
+
+    // =========================================================================
+    // API INTEGRATION HANDLERS (WhatsApp වෙනුවට API එකට Data යවන කොටස)
+    // =========================================================================
+    async function submitWalletApi(method) {
+        let payload = {
+            method: method,
+            timestamp: new Date().toISOString()
+        };
+
+        if (method === 'EZ Cash') {
+            const rn = document.getElementById('ez-rn').value.trim();
+            if (rn.length !== 14) return alert("කරුණාකර ඉලක්කම් 14ක RN අංකය ඇතුළත් කරන්න!");
+            payload.rnNumber = rn;
+            payload.displayTitle = `EZ Cash (RN: ${rn})`;
+            document.getElementById('ez-rn').value = '';
+            validateRN();
+        } 
+        else if (method === 'Bank Transfer') {
+            const amount = document.getElementById('bank-amount').value.trim();
+            if (!amount || amount <= 0) return alert("කරුණාකර තැන්පත් කළ මුදල ඇතුළත් කරන්න!");
+            if (!slipBase64) return alert("කරුණාකර Bank Slip ඡායාරූපය Upload කරන්න!");
+            payload.amount = Number(amount);
+            payload.slipImageBase64 = slipBase64;
+            payload.displayTitle = `Bank Slip (Rs. ${amount})`;
+            document.getElementById('bank-amount').value = '';
+            document.getElementById('slip-preview').style.display = 'none';
+            slipBase64 = null;
+        } 
+        else if (method === 'Mobile Reload') {
+            const network = document.getElementById('reload-network').value;
+            const amount = document.getElementById('reload-amount').value.trim();
+            const ref = document.getElementById('reload-ref').value.trim();
+            if (!amount || !ref) return alert("කරුණාකර Reload මුදල සහ Reference ID/අංකය ඇතුළත් කරන්න!");
+            payload.network = network;
+            payload.amount = Number(amount);
+            payload.reference = ref;
+            payload.displayTitle = `${network} Reload (Rs. ${amount})`;
+            document.getElementById('reload-amount').value = '';
+            document.getElementById('reload-ref').value = '';
+        } 
+        else if (method === 'Binance Pay') {
+            const orderId = document.getElementById('binance-order-id').value.trim();
+            const usdt = document.getElementById('binance-usdt').value.trim();
+            if (!orderId || !usdt) return alert("කරුණාකර Binance Order ID සහ USDT ප්‍රමාණය ඇතුළත් කරන්න!");
+            payload.binanceOrderId = orderId;
+            payload.usdtAmount = Number(usdt);
+            payload.lkrAmount = Number(usdt) * CONFIG.usdtRate;
+            payload.displayTitle = `Binance (${usdt} USDT)`;
+            document.getElementById('binance-order-id').value = '';
+            document.getElementById('binance-usdt').value = '';
+        }
+
+        // Send to Backend API if enabled
+        if (CONFIG.api.enabled) {
+            try {
+                showToast("⏳ API වෙත යොමු කරමින් පවතී...");
+                const response = await fetch(CONFIG.api.walletTopupUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${CONFIG.api.apiKey}`
+                    },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.message || "API Error");
+                showToast("✅ Request එක API වෙත සාර්ථකව යොමු විය!");
+            } catch (err) {
+                alert("API සම්බන්ධතා දෝෂයකි: " + err.message);
+                return;
+            }
+        } else {
+            // API තවම Connect කර නැති විට Demo / Pending ලෙස Save වේ
+            console.log("API Payload Ready:", payload);
+            showToast("✅ Request Submitted! (API Verification Pending)");
+        }
+
+        addActivity(payload.displayTitle, "Pending");
+    }
+
+    async function submitApiOrder() {
+        const playerId = document.getElementById('player-id').value.trim();
+        if (!playerId) return alert("කරුණාකර Player ID එක ඇතුළත් කරන්න!");
+        if (selectedPkg === null) return alert("කරුණාකර Package එකක් තෝරන්න!");
+
+        const pkg = CONFIG.packages[selectedPkg];
+        const price = isReseller ? pkg.reseller : pkg.normal;
+
+        if (walletBalance < price) {
+            return alert(`❌ ඔබගේ Wallet Balance එක (Rs. ${walletBalance.toFixed(2)}) ප්‍රමාණවත් නැත! කරුණාකර Wallet එක Top-up කරගන්න.`);
+        }
+
+        const orderPayload = {
+            playerId: playerId,
+            packageId: pkg.id,
+            packageName: pkg.name,
+            price: price,
+            userType: isReseller ? "RESELLER" : "CUSTOMER",
+            timestamp: new Date().toISOString()
+        };
+
+        if (CONFIG.api.enabled) {
+            try {
+                showToast("⏳ Top-Up Order එක API වෙත යවමින් පවතී...");
+                const response = await fetch(CONFIG.api.placeOrderUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${CONFIG.api.apiKey}`
+                    },
+                    body: JSON.stringify(orderPayload)
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.message || "Order Failed");
+            } catch (err) {
+                alert("Order API Error: " + err.message);
+                return;
+            }
+        } else {
+            console.log("Order API Payload Ready:", orderPayload);
+        }
+
+        // Deduct balance & record activity
+        walletBalance -= price;
+        updateBalanceUI();
+        addActivity(`Order: ${pkg.name} (ID: ${playerId})`, "Completed");
+        alert(`✅ Order සාර්ථකයි!
+Player ID: ${playerId}
+Package: ${pkg.name}
+ඉතුරු Balance: Rs. ${walletBalance.toFixed(2)}`);
+    }
+
+    function redeemCode() {
+        const code = document.getElementById('redeem-input').value.trim().toUpperCase();
+        if (!code) return alert("කරුණාකර Voucher Code එක ඇතුළත් කරන්න!");
+        
+        if (CONFIG.redeemCodes[code]) {
+            const amount = CONFIG.redeemCodes[code];
+            walletBalance += amount;
+            delete CONFIG.redeemCodes[code]; // One-time use in session
+            updateBalanceUI();
+            addActivity(`Voucher Redeemed (+Rs. ${amount})`, "Completed");
+            document.getElementById('redeem-input').value = '';
+            alert(`🎉 සුබ පැතුම්! ඔබගේ Wallet එකට Rs. ${amount} ක් එකතු විය.`);
+        } else {
+            alert("❌ වලංගු නොවන හෝ දැනටමත් භාවිතා කළ Code එකකි!");
+        }
+    }
+
+    function addActivity(title, status) {
+        const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        activities.unshift({ title, status, time });
+        if (activities.length > 10) activities.pop();
+        localStorage.setItem('yohan_activities', JSON.stringify(activities));
+        renderActivities();
+    }
+
+    function renderActivities() {
+        const list = document.getElementById('activity-list');
+        if (activities.length === 0) return;
+        list.innerHTML = activities.map(act => `
+            <div class="activity-item">
+                <div>
+                    <div style="font-weight: 600;">${act.title}</div>
+                    <div style="font-size: 11px; color: var(--muted);">${act.time}</div>
+                </div>
+                <span class="status-pill ${act.status === 'Completed' ? 'status-done' : 'status-pending'}">${act.status}</span>
+            </div>
+        `).join('');
+    }
+</script>
+
+</body>
+</html>
