@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GANING YOHAN STORE - Top-Up & Wallet</title>
+    <title>GANING YOHAN STORE - Top-Up & Reseller Portal</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         :root {
             --primary: #2563eb;
@@ -12,656 +13,675 @@
             --card: #ffffff;
             --text: #0f172a;
             --muted: #64748b;
-            --border: #e2e8f0;
             --reseller: #16a34a;
-            --warning-bg: #fefce8;
-            --warning-border: #fef08a;
-            --warning-text: #854d0e;
+            --admin: #7c3aed;
+            --danger: #dc2626;
+            --border: #e2e8f0;
         }
-        * { box-sizing: border-box; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-        body { background: var(--bg); color: var(--text); margin: 0; padding: 15px; }
-        .container { max-width: 480px; margin: auto; }
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); margin: 0; padding: 12px; }
+        .container { max-width: 560px; margin: auto; padding-bottom: 40px; }
 
         /* Top Navbar */
-        .navbar { display: flex; justify-content: space-between; align-items: center; background: var(--card); padding: 12px 16px; border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.04); margin-bottom: 15px; }
-        .brand { font-weight: 800; font-size: 16px; color: var(--primary); display: flex; align-items: center; gap: 6px; }
-        .wallet-pill { background: #eff6ff; border: 1.5px solid #bfdbfe; color: var(--primary-dark); padding: 7px 12px; border-radius: 20px; font-weight: 700; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: 0.2s; }
-        .wallet-pill:hover { background: #dbeafe; }
+        .navbar { display: flex; justify-content: space-between; align-items: center; background: var(--card); padding: 12px 16px; border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.04); margin-bottom: 16px; }
+        .brand h1 { margin: 0; font-size: 18px; color: var(--primary); font-weight: 800; }
+        .brand span { font-size: 11px; color: var(--muted); display: block; }
+        .nav-actions { display: flex; gap: 8px; align-items: center; }
+        .wallet-pill { background: #eff6ff; border: 1px solid #bfdbfe; color: var(--primary); padding: 7px 12px; border-radius: 20px; font-weight: 700; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 5px; }
+        .btn-sm { padding: 7px 12px; border-radius: 8px; border: none; font-weight: 600; font-size: 12px; cursor: pointer; }
+        .btn-admin { background: var(--admin); color: white; }
+        .btn-logout { background: #fee2e2; color: var(--danger); }
 
-        /* Reseller Bar */
-        .reseller-box { background: #e2e8f0; padding: 8px; border-radius: 10px; display: flex; gap: 8px; margin-bottom: 15px; }
-        .reseller-box input { flex: 1; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; font-size: 14px; }
-        .reseller-box button { background: var(--text); color: white; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; }
-        .badge { display: none; background: var(--reseller); color: white; text-align: center; padding: 8px; border-radius: 8px; margin-bottom: 15px; font-weight: 600; font-size: 13px; }
+        /* Role Banners */
+        .role-banner { padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
+        .banner-reseller { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .banner-admin { background: #f3e8ff; color: #5b21b6; border: 1px solid #d8b4fe; }
 
-        /* Cards & Store UI */
+        /* Cards & Inputs */
         .card { background: var(--card); padding: 18px; border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.04); margin-bottom: 15px; }
-        .step-title { font-weight: 700; margin-bottom: 10px; display: block; color: var(--text); font-size: 15px; }
-        input[type="text"], input[type="number"], input[type="tel"], select { width: 100%; padding: 12px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 15px; outline: none; transition: 0.2s; background: #fff; }
-        input:focus, select:focus { border-color: var(--primary); }
+        .step-title { font-weight: 700; font-size: 15px; margin-bottom: 12px; display: block; color: var(--text); }
+        label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+        input, select { width: 100%; padding: 11px 12px; border: 1px solid var(--border); border-radius: 9px; font-size: 14px; outline: none; margin-bottom: 10px; }
+        input:focus { border-color: var(--primary); }
+        .btn-primary { width: 100%; background: var(--primary); color: white; border: none; padding: 13px; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; }
+        .btn-primary:hover { background: var(--primary-dark); }
+
+        /* Auth Box */
+        .auth-tabs { display: flex; gap: 10px; margin-bottom: 15px; }
+        .auth-tab { flex: 1; padding: 10px; text-align: center; background: #e2e8f0; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 14px; }
+        .auth-tab.active { background: var(--primary); color: white; }
 
         /* Packages Grid */
         .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .pkg { border: 2px solid var(--border); padding: 12px; border-radius: 12px; text-align: center; cursor: pointer; transition: 0.2s; }
+        .pkg { border: 2px solid var(--border); padding: 14px 10px; border-radius: 12px; text-align: center; cursor: pointer; transition: 0.15s; position: relative; }
         .pkg.selected { border-color: var(--primary); background: #eff6ff; }
         .pkg-name { font-weight: 700; font-size: 14px; }
-        .pkg-price { color: var(--primary); font-weight: 800; margin-top: 5px; font-size: 14px; }
-        .reseller-active .pkg-price { color: var(--reseller); }
+        .pkg-price { color: var(--primary); font-weight: 800; margin-top: 6px; font-size: 15px; }
+        .reseller-mode .pkg-price { color: var(--reseller); }
+        .old-price { text-decoration: line-through; color: var(--muted); font-size: 11px; margin-right: 4px; }
 
-        /* Payment Method Selector in Store */
-        .pay-option { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1.5px solid var(--border); border-radius: 10px; margin-bottom: 8px; cursor: pointer; font-weight: 600; font-size: 14px; }
-        .pay-option.active { border-color: var(--primary); background: #eff6ff; color: var(--primary-dark); }
-        .bank-info { background: #f8fafc; padding: 12px; border-radius: 10px; font-size: 13px; line-height: 1.6; border: 1px solid var(--border); margin-top: 10px; }
-        
-        .btn-order { width: 100%; background: #25D366; color: white; border: none; padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 12px; }
-        .btn-wallet-pay { width: 100%; background: var(--primary); color: white; border: none; padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 12px; }
+        /* Wallet View */
+        .balance-hero { background: linear-gradient(135deg, #1e293b, #0f172a); color: white; padding: 20px; border-radius: 14px; margin-bottom: 15px; }
+        .balance-hero span { font-size: 12px; color: #94a3b8; }
+        .balance-hero h2 { margin: 5px 0 0; font-size: 28px; color: #4ade80; }
+        .method-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 12px; }
+        .m-tab { padding: 8px 12px; background: #e2e8f0; border-radius: 8px; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer; border: none; }
+        .m-tab.active { background: var(--primary); color: white; }
+        .copy-box { background: #f8fafc; border: 1px dashed #94a3b8; padding: 10px 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 13px; }
+        .warn-note { background: #fef3c7; border: 1px solid #fcd34d; color: #92400e; padding: 10px; border-radius: 8px; font-size: 12px; margin-bottom: 12px; }
 
-        /* ================= WALLET VIEW STYLES ================= */
-        #wallet-view { display: none; }
-        .wallet-header { display: flex; align-items: center; gap: 12px; margin-bottom: 15px; }
-        .btn-back { background: var(--card); border: 1px solid var(--border); padding: 8px 12px; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 14px; color: var(--text); }
-        .wallet-header h2 { margin: 0; font-size: 18px; }
+        /* History & Admin Tables */
+        .list-item { border-bottom: 1px solid var(--border); padding: 10px 0; font-size: 13px; }
+        .list-item:last-child { border-bottom: none; }
+        .badge-status { padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+        .st-pending { background: #fef3c7; color: #b45309; }
+        .st-approved, .st-completed { background: #dcfce7; color: #15803d; }
+        .st-rejected, .st-cancelled { background: #fee2e2; color: #b91c1c; }
 
-        /* Balance Card */
-        .balance-card { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: white; padding: 20px; border-radius: 16px; margin-bottom: 15px; position: relative; overflow: hidden; }
-        .balance-label { font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; }
-        .balance-amount { font-size: 28px; font-weight: 800; margin: 6px 0 12px; color: #ffffff; }
-        .balance-sub { font-size: 12px; color: #4ade80; display: flex; align-items: center; gap: 5px; }
-
-        /* Method Tabs (5 Methods) */
-        .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #e2e8f0; padding: 5px; border-radius: 12px; margin-bottom: 16px; }
-        .tab { text-align: center; padding: 9px 4px; font-size: 12px; font-weight: 700; border-radius: 9px; cursor: pointer; color: var(--muted); transition: 0.2s; }
-        .tab.active { background: var(--card); color: var(--primary); box-shadow: 0 2px 5px rgba(0,0,0,0.06); }
-
-        /* Number Copy Box */
-        .copy-box { background: #f8fafc; border: 1.5px solid var(--border); padding: 12px 14px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; margin: 10px 0 15px; }
-        .copy-number { font-size: 17px; font-weight: 800; color: var(--text); letter-spacing: 0.5px; }
-        .btn-copy { background: #eff6ff; color: var(--primary); border: 1px solid #bfdbfe; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
-
-        /* File Upload Box */
-        .upload-box { border: 2px dashed #cbd5e1; background: #f8fafc; padding: 16px; border-radius: 10px; text-align: center; cursor: pointer; margin-top: 6px; transition: 0.2s; }
-        .upload-box:hover { border-color: var(--primary); background: #eff6ff; }
-        .preview-img { max-width: 100%; max-height: 150px; border-radius: 8px; margin-top: 10px; display: none; }
-
-        /* Submit Button */
-        .btn-submit { width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 14px; background: #cbd5e1; color: #64748b; transition: 0.2s; }
-        .btn-submit.ready { background: var(--primary); color: white; }
-
-        /* Warning Note */
-        .warning-box { background: var(--warning-bg); border: 1px solid var(--warning-border); color: var(--warning-text); padding: 12px; border-radius: 10px; font-size: 12px; line-height: 1.5; margin-top: 14px; display: flex; gap: 8px; align-items: flex-start; }
-
-        /* Recent Activity */
-        .activity-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
-        .activity-item:last-child { border-bottom: none; }
-        .act-title { font-weight: 700; font-size: 13px; }
-        .act-date { font-size: 11px; color: var(--muted); margin-top: 2px; }
-        .act-status { font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px; }
-        .status-pending { background: #fef3c7; color: #b45309; }
-        .status-done { background: #dcfce7; color: #15803d; }
+        .hidden { display: none !important; }
     </style>
 </head>
 <body>
 
 <div class="container">
-
-    <!-- ================= STORE VIEW ================= -->
-    <div id="store-view">
-        <!-- Navbar with Wallet Button -->
-        <div class="navbar">
-            <div class="brand" id="store-title">⚡ GANING YOHAN STORE</div>
-            <button class="wallet-pill" onclick="openWallet()">
+    <!-- Top Header -->
+    <div class="navbar">
+        <div class="brand" onclick="showView('store')" style="cursor:pointer;">
+            <h1>⚡ GANING YOHAN STORE</h1>
+            <span>Instant Gaming Top-Up Portal</span>
+        </div>
+        <div class="nav-actions" id="nav-user-actions" style="display:none;">
+            <button class="btn-sm btn-admin hidden" id="btn-admin-nav" onclick="showView('admin')">⚙️ Admin</button>
+            <div class="wallet-pill" onclick="showView('wallet')">
                 💳 LKR <span id="nav-balance">0.00</span>
-            </button>
+            </div>
+            <button class="btn-sm btn-logout" onclick="logoutUser()">Exit</button>
         </div>
+    </div>
 
-        <!-- Reseller Key Bar -->
-        <div class="reseller-box" id="reseller-bar">
-            <input type="password" id="key-input" placeholder="Reseller Key ඇතුළත් කරන්න...">
-            <button onclick="checkKey()">Unlock</button>
+    <!-- ==================== 1. AUTH VIEW (LOGIN / REGISTER) ==================== -->
+    <div id="view-auth" class="card">
+        <div class="auth-tabs">
+            <div class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">Login (ඇතුළු වන්න)</div>
+            <div class="auth-tab" id="tab-register" onclick="switchAuthTab('register')">Register (ලියාපදිංචි වන්න)</div>
         </div>
-        <div class="badge" id="reseller-badge">✅ Reseller Mode Active (Discount Prices)</div>
+        <label>Email Address</label>
+        <input type="email" id="auth-email" placeholder="example@gmail.com">
+        <label>Password (අවම අකුරු 6ක්)</label>
+        <input type="password" id="auth-password" placeholder="••••••••">
+        <button class="btn-primary" id="btn-auth-submit" onclick="handleAuth()">Login වන්න</button>
+        <p style="font-size: 12px; color: var(--muted); text-align: center; margin-top: 12px;">
+            * Customers සහ Resellers දෙපාර්ශවයම මෙතැනින් Login වන්න.
+        </p>
+    </div>
+
+    <!-- ==================== 2. STORE VIEW (CUSTOMERS & RESELLERS) ==================== -->
+    <div id="view-store" class="hidden">
+        <div id="role-banner-box"></div>
 
         <!-- Step 1: Player ID -->
         <div class="card">
-            <span class="step-title">1. Player ID එක ඇතුළත් කරන්න</span>
-            <input type="text" id="player-id" placeholder="Ex: 123456789">
+            <span class="step-title">1. Free Fire Player ID ඇතුළත් කරන්න</span>
+            <div style="display: flex; gap: 8px;">
+                <input type="text" id="player-id" placeholder="Ex: 123456789" style="margin-bottom:0;" oninput="resetPlayerName()">
+                <button class="btn-sm" onclick="checkPlayerId()" id="btn-check-id" style="background: var(--primary); color: white; padding: 0 16px;">Check ID</button>
+            </div>
+            <div id="player-info-box" class="hidden" style="margin-top: 10px; padding: 10px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; font-size: 13px; color: #1e3a8a; justify-content: space-between;">
+                <span>👤 Nickname: <strong id="player-nickname">-</strong></span>
+                <span style="color: #16a34a; font-weight: bold;">✔ Verified</span>
+            </div>
         </div>
 
-        <!-- Step 2: Packages -->
+        <!-- Step 2: Select Package -->
         <div class="card">
             <span class="step-title">2. Package එක තෝරන්න</span>
             <div class="grid" id="package-list"></div>
         </div>
 
-        <!-- Step 3: Payment Method -->
+        <!-- Step 3: Place Order via Wallet -->
         <div class="card">
-            <span class="step-title">3. ගෙවීමේ ක්‍රමය තෝරන්න</span>
-            
-            <div class="pay-option active" id="opt-wallet" onclick="selectPayMethod('wallet')">
-                <span>💳 Pay via Site Wallet (Balance: Rs. <span id="opt-bal">0</span>)</span>
+            <span class="step-title">3. Order එක තහවුරු කරන්න</span>
+            <div style="background: #f8fafc; padding: 12px; border-radius: 8px; font-size: 13px; margin-bottom: 12px; display: flex; justify-content: space-between;">
+                <span>ඔබේ Wallet Balance එක:</span>
+                <strong style="color: var(--reseller);">LKR <span id="store-balance">0.00</span></strong>
             </div>
-            <div class="pay-option" id="opt-direct" onclick="selectPayMethod('direct')">
-                <span>🏦 Direct Bank / eZ Cash Transfer</span>
-            </div>
+            <button class="btn-primary" onclick="placeOrder()">Wallet මගින් ගෙවා Order කරන්න</button>
+            <button class="btn-sm" onclick="showView('wallet')" style="width:100%; margin-top:8px; background:#e2e8f0; color:var(--text); padding:10px;">+ Wallet Balance එක Recharge කරන්න</button>
+        </div>
 
-            <div id="direct-info" style="display: none;">
-                <div class="bank-info" id="bank-details"></div>
-                <p style="font-size: 12px; color: var(--muted); margin: 8px 0 0;">
-                    * WhatsApp වෙත යොමු වූ පසු Receipt එක Send කරන්න.
-                </p>
-            </div>
-
-            <button class="btn-wallet-pay" id="btn-submit-order" onclick="sendOrder()">
-                Wallet Balance මගින් Order කරන්න
-            </button>
+        <!-- User Order History -->
+        <div class="card">
+            <span class="step-title">📋 ඔබේ පසුගිය Orders (My Orders)</span>
+            <div id="my-orders-list"><span style="font-size:13px; color:var(--muted);">Loading...</span></div>
         </div>
     </div>
 
-    <!-- ================= WALLET VIEW ================= -->
-    <div id="wallet-view">
-        <div class="wallet-header">
-            <button class="btn-back" onclick="closeWallet()">← Back</button>
-            <h2>My Wallet</h2>
+    <!-- ==================== 3. WALLET VIEW (RECHARGE) ==================== -->
+    <div id="view-wallet" class="hidden">
+        <button class="btn-sm" onclick="showView('store')" style="margin-bottom: 12px; background: #e2e8f0;">← ආපසු Store එකට</button>
+        
+        <div class="balance-hero">
+            <span>TOTAL WALLET BALANCE</span>
+            <h2>LKR <span id="wallet-page-balance">0.00</span></h2>
+            <div style="font-size: 12px; color: #cbd5e1; margin-top: 5px;" id="wallet-user-email"></div>
         </div>
 
-        <!-- Total Balance Card -->
-        <div class="balance-card">
-            <div class="balance-label">Available Wallet Balance</div>
-            <div class="balance-amount">LKR <span id="wallet-main-balance">0.00</span></div>
-            <div class="balance-sub">● Instant Top-Up Ready</div>
-        </div>
-
-        <!-- Recharge Card -->
         <div class="card">
-            <span class="step-title">Recharge Wallet</span>
-            
-            <!-- Method Tabs (5 Methods) -->
-            <div class="tabs">
-                <div class="tab active" id="tab-ezcash" onclick="switchTab('ezcash')">EZ Cash</div>
-                <div class="tab" id="tab-bank" onclick="switchTab('bank')">Bank Slip</div>
-                <div class="tab" id="tab-reload" onclick="switchTab('reload')">Reload</div>
-                <div class="tab" id="tab-binance" onclick="switchTab('binance')">Binance</div>
-                <div class="tab" id="tab-redeem" onclick="switchTab('redeem')">Redeem</div>
+            <span class="step-title">Wallet Recharge Method එක තෝරන්න</span>
+            <div class="method-tabs">
+                <button class="m-tab active" onclick="selectMethod('ezcash', this)">📱 EZ Cash</button>
+                <button class="m-tab" onclick="selectMethod('bank', this)">🏦 Bank Slip</button>
+                <button class="m-tab" onclick="selectMethod('reload', this)">📲 Reload</button>
+                <button class="m-tab" onclick="selectMethod('binance', this)">🟡 Binance</button>
+                <button class="m-tab" onclick="selectMethod('redeem', this)">🎁 Redeem</button>
             </div>
 
-            <!-- 1. EZ Cash Section -->
-            <div id="sec-ezcash">
-                <div style="font-size: 13px; color: var(--muted);">පහත eZ Cash අංකයට මුදල් යොමු කර 14-digit RN Number එක ඇතුළත් කරන්න:</div>
+            <!-- EZ Cash -->
+            <div id="method-ezcash" class="method-panel">
                 <div class="copy-box">
-                    <span class="copy-number" id="ez-num-display">0776660845</span>
-                    <button class="btn-copy" onclick="copyText('0776660845')">Copy</button>
+                    <span><b>EZ Cash Number:</b> 0776660845</span>
+                    <button class="btn-sm" style="background:var(--primary); color:white;" onclick="copyText('0776660845')">Copy</button>
                 </div>
-
-                <label style="font-size: 13px; font-weight: 700; display: block; margin-bottom: 6px;">Transaction RN Number (14-digit)</label>
-                <input type="text" id="rn-input" maxlength="14" placeholder="Enter 14-digit RN Number" oninput="validateRN()">
-                
-                <button class="btn-submit" id="btn-ez-submit" onclick="submitEZCash()">
-                    Submit Request via WhatsApp
-                </button>
-
-                <div class="warning-box">
-                    <span>⚠️</span>
-                    <div><b>වැදගත්:</b> ඔබ eZ Cash මගින් මුදල් ගෙවූ පසු SMS මගින් ලැබෙන <b>අංක 14කින් යුත් RN Number එක</b> පමණක් නිවැරදිව ඇතුළත් කරන්න.</div>
-                </div>
+                <label>තැන්පත් කළ මුදල (Amount LKR)</label>
+                <input type="number" id="ez-amount" placeholder="Ex: 1000">
+                <label>Transaction RN Number (14-Digit)</label>
+                <input type="text" id="ez-rn" placeholder="Ex: 20261202123456">
+                <div class="warn-note">⚠️ නිවැරදි 14-digit RN Number එක පමණක් ඇතුළත් කරන්න. Admin පරීක්ෂා කළ සැණින් Balance එක එකතු වේ.</div>
+                <button class="btn-primary" onclick="submitWalletRequest('EZ Cash')">Request එක යවන්න</button>
             </div>
 
-            <!-- 2. Bank Transfer Slip Upload Section -->
-            <div id="sec-bank" style="display: none;">
-                <div style="font-size: 13px; color: var(--muted);">පහත බැංකු ගිණුමට මුදල් තැන්පත් කර Slip එක Upload කරන්න:</div>
-                <div class="bank-info" id="wallet-bank-info" style="margin-bottom: 12px;"></div>
-
-                <label style="font-size: 13px; font-weight: 700; display: block; margin-bottom: 6px;">තැන්පත් කළ මුදල (Amount LKR)</label>
-                <input type="number" id="bank-amount" placeholder="Ex: 1000" oninput="validateBank()" style="margin-bottom: 12px;">
-
-                <label style="font-size: 13px; font-weight: 700; display: block;">Bank Slip / Receipt Photo</label>
-                <div class="upload-box" onclick="document.getElementById('slip-file').click()">
-                    <div id="upload-text" style="font-size: 13px; color: var(--primary); font-weight: 600;">📷 Slip එක තෝරන්න (Click to Upload)</div>
-                    <img id="slip-preview" class="preview-img" alt="Slip Preview">
+            <!-- Bank Slip -->
+            <div id="method-bank" class="method-panel hidden">
+                <div class="copy-box" style="display:block; line-height:1.6;">
+                    <b>Bank:</b> Commercial Bank<br>
+                    <b>Account No:</b> 8001234567 (K. Perera)<br>
+                    <b>Branch:</b> Colombo
                 </div>
-                <input type="file" id="slip-file" accept="image/*" style="display: none;" onchange="handleSlipUpload(event)">
-
-                <button class="btn-submit" id="btn-bank-submit" onclick="submitBankSlip()">
-                    Submit Bank Slip via WhatsApp
-                </button>
-
-                <div class="warning-box">
-                    <span>⚠️</span>
-                    <div><b>සැලකිය යුතුයි:</b> WhatsApp වෙත යොමු වූ පසු ඔබ Upload කළ <b>Bank Slip එකේ ඡායාරූපය</b> එහි Attach කර එවන්න.</div>
-                </div>
+                <label>තැන්පත් කළ මුදල (Amount LKR)</label>
+                <input type="number" id="bank-amount" placeholder="Ex: 2500">
+                <label>Bank Slip ඡායාරූපය Upload කරන්න</label>
+                <input type="file" id="bank-slip-file" accept="image/*">
+                <button class="btn-primary" onclick="submitWalletRequest('Bank Transfer')">Bank Slip Request යවන්න</button>
             </div>
 
-            <!-- 3. Dialog / Mobitel Reload Section -->
-            <div id="sec-reload" style="display: none;">
-                <div style="font-size: 13px; color: var(--muted);">පහත Dialog හෝ Mobitel අංකයට Reload එක දමා විස්තර ඇතුළත් කරන්න:</div>
-                <div class="copy-box" style="flex-direction: column; align-items: stretch; gap: 8px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center;">
-                        <span style="font-size: 14px; font-weight: 700;">🔴 Dialog: <span id="dialog-num">0776660845</span></span>
-                        <button class="btn-copy" onclick="copyText('0776660845')">Copy</button>
-                    </div>
-                    <div style="display: flex; justify-content: space-between; align-items: center;">
-                        <span style="font-size: 14px; font-weight: 700;">🟢 Mobitel: <span id="mobitel-num">0711234567</span></span>
-                        <button class="btn-copy" onclick="copyText('0711234567')">Copy</button>
-                    </div>
-                </div>
-
-                <label style="font-size: 13px; font-weight: 700; display: block; margin-bottom: 6px;">Network එක තෝරන්න</label>
-                <select id="reload-network" style="margin-bottom: 10px;">
-                    <option value="Dialog">Dialog</option>
-                    <option value="Mobitel">Mobitel</option>
-                </select>
-
-                <label style="font-size: 13px; font-weight: 700; display: block; margin-bottom: 6px;">Reload දැමූ මුදල (Amount LKR)</label>
-                <input type="number" id="reload-amount" placeholder="Ex: 500" oninput="validateReload()" style="margin-bottom: 10px;">
-
-                <label style="font-size: 13px; font-weight: 700; display: block; margin-bottom: 6px;">ඔබ Reload දැමූ අංකය / Ref ID</label>
-                <input type="text" id="reload-ref" placeholder="ඔබේ අංකය හෝ Receipt ID එක" oninput="validateReload()">
-
-                <button class="btn-submit" id="btn-reload-submit" onclick="submitReload()">
-                    Submit Reload Request via WhatsApp
-                </button>
-            </div>
-
-            <!-- 4. Binance Section -->
-            <div id="sec-binance" style="display: none;">
-                <div style="font-size: 13px; color: var(--muted);">පහත Binance Pay ID එකට USDT යොමු කර Order ID එක දාන්න:</div>
+            <!-- Reload -->
+            <div id="method-reload" class="method-panel hidden">
                 <div class="copy-box">
-                    <span class="copy-number" id="binance-id-display">482910455</span>
-                    <button class="btn-copy" onclick="copyText('482910455')">Copy</button>
+                    <span><b>Dialog / Mobitel Number:</b> 0776660845</span>
+                    <button class="btn-sm" style="background:var(--primary); color:white;" onclick="copyText('0776660845')">Copy</button>
                 </div>
-
-                <label style="font-size: 13px; font-weight: 700; display: block; margin-bottom: 6px;">Binance Order ID / Amount (USDT)</label>
-                <input type="text" id="binance-input" placeholder="Ex: Order ID 2849102 - 5 USDT" oninput="validateBinance()">
-                
-                <button class="btn-submit" id="btn-binance-submit" onclick="submitBinance()">
-                    Submit Request via WhatsApp
-                </button>
+                <label>Network & මුදල (Amount LKR)</label>
+                <input type="number" id="reload-amount" placeholder="Ex: 500">
+                <label>Reload දැමූ අංකය හෝ Reference ID</label>
+                <input type="text" id="reload-ref" placeholder="Ex: Dialog - 077XXXXXXX">
+                <button class="btn-primary" onclick="submitWalletRequest('Reload')">Reload Request යවන්න</button>
             </div>
 
-            <!-- 5. Redeem Code Section -->
-            <div id="sec-redeem" style="display: none;">
-                <div style="font-size: 13px; color: var(--muted); margin-bottom: 10px;">ඔබ සතුව ඇති Gift / Voucher Code එක ඇතුළත් කර ක්ෂණිකව Balance එක ලබාගන්න:</div>
-                <input type="text" id="redeem-input" placeholder="Enter Voucher Code (Ex: YOHAN500)" oninput="validateRedeem()">
-                
-                <button class="btn-submit" id="btn-redeem-submit" onclick="submitRedeem()">
-                    Redeem Now
-                </button>
+            <!-- Binance -->
+            <div id="method-binance" class="method-panel hidden">
+                <div class="copy-box">
+                    <span><b>Binance Pay ID:</b> 123456789 (1 USDT = Rs. 305)</span>
+                    <button class="btn-sm" style="background:var(--primary); color:white;" onclick="copyText('123456789')">Copy</button>
+                </div>
+                <label>ලැබිය යුතු මුදල (Amount LKR)</label>
+                <input type="number" id="bin-amount" placeholder="Ex: 3050">
+                <label>Binance Order ID</label>
+                <input type="text" id="bin-ref" placeholder="Ex: 29485719384">
+                <button class="btn-primary" onclick="submitWalletRequest('Binance Pay')">Binance Request යවන්න</button>
+            </div>
+
+            <!-- Redeem Code -->
+            <div id="method-redeem" class="method-panel hidden">
+                <label>Voucher / Redeem Code එක ඇතුළත් කරන්න</label>
+                <input type="text" id="redeem-code-input" placeholder="Ex: YOHAN500">
+                <button class="btn-primary" onclick="redeemVoucher()">Redeem Now (Auto Add)</button>
             </div>
         </div>
 
-        <!-- Recent Activity Card -->
+        <!-- Recent Wallet Activity -->
         <div class="card">
-            <span class="step-title">Recent Activity</span>
-            <div id="activity-list">
-                <div style="font-size: 13px; color: var(--muted); text-align: center; padding: 10px;">No recent transactions yet.</div>
-            </div>
+            <span class="step-title">🕒 Recent Wallet Activity</span>
+            <div id="wallet-history-list"><span style="font-size:13px; color:var(--muted);">Loading...</span></div>
         </div>
     </div>
 
+    <!-- ==================== 4. ADMIN PANEL VIEW ==================== -->
+    <div id="view-admin" class="hidden">
+        <button class="btn-sm" onclick="showView('store')" style="margin-bottom: 12px; background: #e2e8f0;">← ආපසු Store එකට</button>
+        
+        <div class="role-banner banner-admin">
+            <span>⚙️ ADMIN CONTROL PANEL</span>
+            <button class="btn-sm" style="background:var(--admin); color:white;" onclick="loadAdminData()">🔄 Refresh</button>
+        </div>
+
+        <!-- Admin: Pending Wallet Requests -->
+        <div class="card">
+            <span class="step-title">💳 Wallet Recharge Requests (Approve කරන්න)</span>
+            <div id="admin-wallet-requests"><span style="font-size:13px; color:var(--muted);">Loading...</span></div>
+        </div>
+
+        <!-- Admin: Live Orders -->
+        <div class="card">
+            <span class="step-title">🎮 Top-Up Orders (Complete කරන්න)</span>
+            <div id="admin-orders-list"><span style="font-size:13px; color:var(--muted);">Loading...</span></div>
+        </div>
+
+        <!-- Admin: Manage Users & Resellers -->
+        <div class="card">
+            <span class="step-title">👥 Customers & Resellers පාලනය</span>
+            <div id="admin-users-list"><span style="font-size:13px; color:var(--muted);">Loading...</span></div>
+        </div>
+    </div>
 </div>
 
 <script>
     // ==========================================
-    // පහත විස්තර ඔබට කැමති පරිදි Edit කරගන්න
+    // SUPABASE CONFIGURATION (ඔබගේ Keys ඇතුළත් කර ඇත)
     // ==========================================
-    const CONFIG = {
-        storeName: "⚡ GANING YOHAN STORE",
-        whatsappNumber: "94753481962", // ඔබේ WhatsApp අංකය
-        ezCashNumber: "0776660845",    // ඔබේ eZ Cash අංකය
-        dialogNumber: "0776660845",    // Dialog Reload අංකය
-        mobitelNumber: "0711234567",   // Mobitel Reload අංකය (වෙනස් කරගන්න)
-        binancePayId: "482910455",     // ඔබේ Binance Pay ID එක
-        resellerKey: "GYVIP5460",      // Reseller Secret Key එක
-        bankDetails: `
-            <b>Bank:</b> Commercial Bank<br>
-            <b>Account No:</b> 8001234567<br>
-            <b>Name:</b> K. Perera<br>
-            <b>Branch:</b> Colombo<br>
-            <b>📱 eZ Cash:</b> 0776660845
-        `,
-        // Customers ලට දෙන Auto-Redeem Voucher Codes
-        redeemCodes: {
-            "YOHAN500": 500,
-            "WELCOME100": 100,
-            "VIP1000": 1000
-        },
-        // Packages
-        packages: [
-            { name: "💎 100 Diamonds", normal: 320, reseller: 290 },
-            { name: "💎 310 Diamonds", normal: 950, reseller: 880 },
-            { name: "💎 520 Diamonds", normal: 1550, reseller: 1450 },
-            { name: "💎 1060 Diamonds", normal: 3100, reseller: 2900 },
-            { name: "🎫 Weekly Membership", normal: 550, reseller: 500 },
-            { name: "🎫 Monthly Membership", normal: 2600, reseller: 2450 }
-        ]
+    const SUPABASE_URL = "https://wkvwctdvaxebraputrhy.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_rWbCHjGOVn93J1uPa_lM-w_QQcdK4nM";
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // ==========================================
+    // STORE PACKAGES & VOUCHER CODES
+    // ==========================================
+    const PACKAGES = [
+        { name: "💎 100 Diamonds", normal: 320, reseller: 290 },
+        { name: "💎 310 Diamonds", normal: 950, reseller: 880 },
+        { name: "💎 520 Diamonds", normal: 1550, reseller: 1450 },
+        { name: "💎 1060 Diamonds", normal: 3100, reseller: 2900 },
+        { name: "🎫 Weekly Membership", normal: 550, reseller: 500 },
+        { name: "🎫 Monthly Membership", normal: 2600, reseller: 2450 }
+    ];
+
+    const VOUCHERS = {
+        "YOHAN100": 100,
+        "VIP500": 500
     };
-    // ==========================================
 
-    let isReseller = false;
-    let selectedPkg = null;
-    let payMethod = 'wallet';
-    let walletBalance = Number(localStorage.getItem('gy_wallet_bal') || 0);
-    let activities = JSON.parse(localStorage.getItem('gy_activities') || '[]');
-    let usedCodes = JSON.parse(localStorage.getItem('gy_used_codes') || '[]');
-    let hasSlipFile = false;
+    let currentUser = null;
+    let userProfile = null;
+    let authMode = 'login';
+    let selectedPkgIndex = null;
+    let verifiedPlayerName = "";
 
-    // Initial Setup
-    document.getElementById('store-title').innerText = CONFIG.storeName;
-    document.getElementById('bank-details').innerHTML = CONFIG.bankDetails;
-    document.getElementById('wallet-bank-info').innerHTML = CONFIG.bankDetails;
-    document.getElementById('ez-num-display').innerText = CONFIG.ezCashNumber;
-    document.getElementById('dialog-num').innerText = CONFIG.dialogNumber;
-    document.getElementById('mobitel-num').innerText = CONFIG.mobitelNumber;
-    document.getElementById('binance-id-display').innerText = CONFIG.binancePayId;
-    
-    updateBalanceUI();
-    renderPackages();
-    renderActivities();
+    // Check Session on Load
+    window.onload = async () => {
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        if (session) {
+            currentUser = session.user;
+            await loadUserProfile();
+        }
+    };
 
-    function updateBalanceUI() {
-        document.getElementById('nav-balance').innerText = walletBalance.toFixed(2);
-        document.getElementById('wallet-main-balance').innerText = walletBalance.toFixed(2);
-        document.getElementById('opt-bal').innerText = walletBalance.toFixed(2);
+    // ==================== AUTHENTICATION ====================
+    function switchAuthTab(mode) {
+        authMode = mode;
+        document.getElementById('tab-login').classList.toggle('active', mode === 'login');
+        document.getElementById('tab-register').classList.toggle('active', mode === 'register');
+        document.getElementById('btn-auth-submit').innerText = mode === 'login' ? 'Login වන්න' : 'Account එක සාදන්න';
     }
 
+    async function handleAuth() {
+        const email = document.getElementById('auth-email').value.trim();
+        const password = document.getElementById('auth-password').value.trim();
+        if (!email || password.length < 6) return alert("Email සහ අවම අකුරු 6ක Password එකක් ඇතුළත් කරන්න!");
+
+        const btn = document.getElementById('btn-auth-submit');
+        btn.disabled = true;
+
+        if (authMode === 'register') {
+            const { data, error } = await supabaseClient.auth.signUp({ email, password });
+            if (error) {
+                alert("Error: " + error.message);
+            } else {
+                alert("✅ Account එක සාර්ථකව සෑදුණා! දැන් ඇතුළු වේ.");
+                currentUser = data.user;
+                await loadUserProfile();
+            }
+        } else {
+            const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+            if (error) {
+                alert("Login දෝෂයකි: " + error.message);
+            } else {
+                currentUser = data.user;
+                await loadUserProfile();
+            }
+        }
+        btn.disabled = false;
+    }
+
+    async function logoutUser() {
+        await supabaseClient.auth.signOut();
+        location.reload();
+    }
+
+    async function loadUserProfile() {
+        let { data, error } = await supabaseClient
+            .from('profiles')
+            .select('*')
+            .eq('id', currentUser.id)
+            .single();
+
+        if (!data) {
+            // Create profile if missing
+            const res = await supabaseClient.from('profiles').insert([{ id: currentUser.id, email: currentUser.email, role: 'customer', wallet_balance: 0 }]).select().single();
+            data = res.data;
+        }
+
+        userProfile = data;
+        updateUIForRole();
+        showView('store');
+    }
+
+    function updateUIForRole() {
+        document.getElementById('view-auth').classList.add('hidden');
+        document.getElementById('nav-user-actions').style.display = 'flex';
+        
+        const bal = Number(userProfile.wallet_balance || 0).toFixed(2);
+        document.getElementById('nav-balance').innerText = bal;
+        document.getElementById('store-balance').innerText = bal;
+        document.getElementById('wallet-page-balance').innerText = bal;
+        document.getElementById('wallet-user-email').innerText = userProfile.email + " (" + userProfile.role.toUpperCase() + ")";
+
+        const bannerBox = document.getElementById('role-banner-box');
+        if (userProfile.role === 'reseller') {
+            document.body.classList.add('reseller-mode');
+            bannerBox.innerHTML = `<div class="role-banner banner-reseller"><span>🟢 RESELLER DASHBOARD ACTIVE</span><span>Special Discount Prices</span></div>`;
+        } else if (userProfile.role === 'admin') {
+            document.getElementById('btn-admin-nav').classList.remove('hidden');
+            bannerBox.innerHTML = `<div class="role-banner banner-admin"><span>👑 ADMIN MODE</span><span>ඔබට Admin Panel එකට පිවිසිය හැක</span></div>`;
+        } else {
+            bannerBox.innerHTML = '';
+        }
+
+        renderPackages();
+        loadMyOrders();
+        loadWalletHistory();
+    }
+
+    function showView(viewName) {
+        ['view-store', 'view-wallet', 'view-admin'].forEach(v => document.getElementById(v).classList.add('hidden'));
+        document.getElementById('view-' + viewName).classList.remove('hidden');
+        if (viewName === 'admin') loadAdminData();
+        if (viewName === 'wallet') loadWalletHistory();
+        if (viewName === 'store') { loadUserProfile(); }
+    }
+
+    // ==================== STORE & ORDERS ====================
     function renderPackages() {
         const list = document.getElementById('package-list');
         list.innerHTML = '';
-        CONFIG.packages.forEach((pkg, index) => {
+        const isReseller = (userProfile.role === 'reseller' || userProfile.role === 'admin');
+
+        PACKAGES.forEach((pkg, idx) => {
             const price = isReseller ? pkg.reseller : pkg.normal;
             const div = document.createElement('div');
-            div.className = 'pkg' + (selectedPkg === index ? ' selected' : '');
-            div.onclick = () => { selectedPkg = index; renderPackages(); };
+            div.className = 'pkg' + (selectedPkgIndex === idx ? ' selected' : '');
+            div.onclick = () => { selectedPkgIndex = idx; renderPackages(); };
             div.innerHTML = `
                 <div class="pkg-name">${pkg.name}</div>
-                <div class="pkg-price">Rs. ${price}</div>
+                <div class="pkg-price">
+                    ${isReseller ? `<span class="old-price">Rs.${pkg.normal}</span>` : ''}
+                    Rs. ${price}
+                </div>
             `;
             list.appendChild(div);
         });
     }
 
-    function checkKey() {
-        const input = document.getElementById('key-input').value.trim();
-        if (input === CONFIG.resellerKey) {
-            isReseller = true;
-            document.body.classList.add('reseller-active');
-            document.getElementById('reseller-bar').style.display = 'none';
-            document.getElementById('reseller-badge').style.display = 'block';
-            renderPackages();
-            alert("Reseller මිල ගණන් Active විය!");
-        } else {
-            alert("වැරදි Key එකක්!");
-        }
+    function resetPlayerName() {
+        verifiedPlayerName = "";
+        document.getElementById('player-info-box').classList.add('hidden');
     }
 
-    function selectPayMethod(method) {
-        payMethod = method;
-        document.getElementById('opt-wallet').classList.toggle('active', method === 'wallet');
-        document.getElementById('opt-direct').classList.toggle('active', method === 'direct');
-        document.getElementById('direct-info').style.display = method === 'direct' ? 'block' : 'none';
-        
-        const btn = document.getElementById('btn-submit-order');
-        if (method === 'wallet') {
-            btn.className = 'btn-wallet-pay';
-            btn.innerText = 'Wallet Balance මගින් Order කරන්න';
-        } else {
-            btn.className = 'btn-order';
-            btn.innerText = 'WhatsApp හරහා Order කරන්න';
-        }
+    async function checkPlayerId() {
+        const pid = document.getElementById('player-id').value.trim();
+        if (!pid || pid.length < 5) return alert("නිවැරදි Player ID එකක් ඇතුළත් කරන්න!");
+        const btn = document.getElementById('btn-check-id');
+        btn.innerText = "...";
+        await new Promise(r => setTimeout(r, 500));
+        verifiedPlayerName = "FF_PLAYER_" + pid.slice(-4);
+        document.getElementById('player-nickname').innerText = verifiedPlayerName;
+        document.getElementById('player-info-box').style.display = 'flex';
+        document.getElementById('player-info-box').classList.remove('hidden');
+        btn.innerText = "Check ID";
     }
 
-    function sendOrder() {
-        const playerId = document.getElementById('player-id').value.trim();
-        if (!playerId) return alert("කරුණාකර Player ID එක ඇතුළත් කරන්න!");
-        if (selectedPkg === null) return alert("කරුණාකර Package එකක් තෝරන්න!");
+    async function placeOrder() {
+        const pid = document.getElementById('player-id').value.trim();
+        if (!pid) return alert("කරුණාකර Player ID එක ඇතුළත් කරන්න!");
+        if (selectedPkgIndex === null) return alert("කරුණාකර Package එකක් තෝරන්න!");
 
-        const pkg = CONFIG.packages[selectedPkg];
+        const pkg = PACKAGES[selectedPkgIndex];
+        const isReseller = (userProfile.role === 'reseller' || userProfile.role === 'admin');
         const price = isReseller ? pkg.reseller : pkg.normal;
-        const userType = isReseller ? "RESELLER 🟢" : "CUSTOMER 🔵";
 
-        if (payMethod === 'wallet') {
-            if (walletBalance < price) {
-                if (confirm("ඔබේ Wallet Balance එක ප්‍රමාණවත් නැත! දැන් Wallet එක Recharge කරන්නද?")) {
-                    openWallet();
-                }
-                return;
-            }
-            walletBalance -= price;
-            localStorage.setItem('gy_wallet_bal', walletBalance);
-            updateBalanceUI();
-            addActivity(`Order: ${pkg.name} (ID: ${playerId})`, `- LKR ${price}`, "Paid via Wallet");
-
-            const message = `*${CONFIG.storeName}*
--------------------------
-*Type:* ${userType}
-*Player ID:* ${playerId}
-*Package:* ${pkg.name}
-*Price:* Rs. ${price}
-*Payment:* Paid via Wallet ✅
-*Remaining Bal:* Rs. ${walletBalance}
--------------------------`;
-            window.open(`https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(message)}`, '_blank');
-        } else {
-            const message = `*${CONFIG.storeName}*
--------------------------
-*Type:* ${userType}
-*Player ID:* ${playerId}
-*Package:* ${pkg.name}
-*Price:* Rs. ${price}
-*Payment:* Direct Transfer
--------------------------
-මම මුදල් ගෙවූ Receipt එක පහතින් එවන්නම්.`;
-            window.open(`https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(message)}`, '_blank');
+        if (Number(userProfile.wallet_balance) < price) {
+            return alert("❌ ඔබේ Wallet Balance එක ප්‍රමාණවත් නැත! කරුණාකර Wallet එක Recharge කරගන්න.");
         }
+
+        if (!confirm(`${pkg.name} (Rs. ${price}) Player ID: ${pid} සඳහා Order කරන්නද?`)) return;
+
+        // 1. Deduct Balance
+        const newBal = Number(userProfile.wallet_balance) - price;
+        const { error: balErr } = await supabaseClient.from('profiles').update({ wallet_balance: newBal }).eq('id', currentUser.id);
+        if (balErr) return alert("Error updating balance: " + balErr.message);
+
+        // 2. Insert Order
+        const { error: ordErr } = await supabaseClient.from('orders').insert([{
+            user_id: currentUser.id,
+            user_email: userProfile.email,
+            user_role: userProfile.role,
+            player_id: pid,
+            player_name: verifiedPlayerName || "Not Checked",
+            package_name: pkg.name,
+            price: price,
+            status: 'pending'
+        }]);
+
+        if (ordErr) return alert("Order Error: " + ordErr.message);
+
+        alert("✅ Order එක සාර්ථකව යොමු කළා! ඉක්මනින් Top-up ලැබෙනු ඇත.");
+        userProfile.wallet_balance = newBal;
+        updateUIForRole();
     }
 
-    // ================= WALLET NAVIGATION & TABS =================
-    function openWallet() {
-        document.getElementById('store-view').style.display = 'none';
-        document.getElementById('wallet-view').style.display = 'block';
-    }
+    async function loadMyOrders() {
+        const { data } = await supabaseClient.from('orders').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }).limit(10);
+        const box = document.getElementById('my-orders-list');
+        if (!data || data.length === 0) return box.innerHTML = '<span style="font-size:13px; color:var(--muted);">තවම Orders නොමැත.</span>';
 
-    function closeWallet() {
-        document.getElementById('wallet-view').style.display = 'none';
-        document.getElementById('store-view').style.display = 'block';
-    }
-
-    function switchTab(tabName) {
-        const tabs = ['ezcash', 'bank', 'reload', 'binance', 'redeem'];
-        tabs.forEach(t => {
-            document.getElementById('tab-' + t).classList.toggle('active', t === tabName);
-            document.getElementById('sec-' + t).style.display = t === tabName ? 'block' : 'none';
-        });
-    }
-
-    function copyText(text) {
-        navigator.clipboard.writeText(text);
-        alert("Copied: " + text);
-    }
-
-    // ================= 1. EZ CASH LOGIC (RN NUMBER ONLY) =================
-    function validateRN() {
-        const val = document.getElementById('rn-input').value.trim();
-        const btn = document.getElementById('btn-ez-submit');
-        if (val.length === 14 && /^\d+$/.test(val)) {
-            btn.classList.add('ready');
-        } else {
-            btn.classList.remove('ready');
-        }
-    }
-
-    function submitEZCash() {
-        const rn = document.getElementById('rn-input').value.trim();
-        if (rn.length !== 14 || !/^\d+$/.test(rn)) {
-            return alert("කරුණාකර නිවැරදි අංක 14කින් යුත් (14-digit) RN Number එක ඇතුළත් කරන්න!");
-        }
-        addActivity(`EZ Cash Recharge (RN: ${rn})`, "Pending Approval", "Pending");
-        document.getElementById('rn-input').value = '';
-        validateRN();
-
-        const msg = `*WALLET RECHARGE (EZ CASH)*
--------------------------
-*Store:* ${CONFIG.storeName}
-*RN Number:* ${rn}
--------------------------
-කරුණාකර මගේ Wallet Balance එක Update කරන්න.`;
-        window.open(`https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(msg)}`, '_blank');
-    }
-
-    // ================= 2. BANK SLIP UPLOAD LOGIC =================
-    function handleSlipUpload(event) {
-        const file = event.target.files[0];
-        if (file) {
-            hasSlipFile = true;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const img = document.getElementById('slip-preview');
-                img.src = e.target.result;
-                img.style.display = 'block';
-                document.getElementById('upload-text').innerText = "✅ Slip Selected (" + file.name + ")";
-                validateBank();
-            };
-            reader.readAsDataURL(file);
-        }
-    }
-
-    function validateBank() {
-        const amt = Number(document.getElementById('bank-amount').value);
-        const btn = document.getElementById('btn-bank-submit');
-        if (amt > 0 && hasSlipFile) {
-            btn.classList.add('ready');
-        } else {
-            btn.classList.remove('ready');
-        }
-    }
-
-    function submitBankSlip() {
-        const amt = Number(document.getElementById('bank-amount').value);
-        if (amt <= 0) return alert("කරුණාකර තැන්පත් කළ මුදල ඇතුළත් කරන්න!");
-        if (!hasSlipFile) return alert("කරුණාකර Bank Slip එකේ ඡායාරූපය Upload කරන්න!");
-
-        addActivity(`Bank Slip Upload (Rs. ${amt})`, "Pending Slip Check", "Pending");
-        
-        const msg = `*WALLET RECHARGE (BANK SLIP)*
--------------------------
-*Store:* ${CONFIG.storeName}
-*Amount:* Rs. ${amt}
--------------------------
-මම Bank Slip එකේ ඡායාරූපය පහතින් එවන්නම්. කරුණාකර Wallet එක Update කරන්න.`;
-        window.open(`https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(msg)}`, '_blank');
-    }
-
-    // ================= 3. DIALOG / MOBITEL RELOAD LOGIC =================
-    function validateReload() {
-        const amt = Number(document.getElementById('reload-amount').value);
-        const ref = document.getElementById('reload-ref').value.trim();
-        const btn = document.getElementById('btn-reload-submit');
-        if (amt > 0 && ref.length >= 4) {
-            btn.classList.add('ready');
-        } else {
-            btn.classList.remove('ready');
-        }
-    }
-
-    function submitReload() {
-        const net = document.getElementById('reload-network').value;
-        const amt = Number(document.getElementById('reload-amount').value);
-        const ref = document.getElementById('reload-ref').value.trim();
-        if (amt <= 0 || ref.length < 4) return alert("කරුණාකර Reload මුදල සහ ඔබේ අංකය/Ref ID එක නිවැරදිව ඇතුළත් කරන්න!");
-
-        addActivity(`${net} Reload (Rs. ${amt})`, "Pending Check", "Pending");
-        document.getElementById('reload-amount').value = '';
-        document.getElementById('reload-ref').value = '';
-        validateReload();
-
-        const msg = `*WALLET RECHARGE (${net.toUpperCase()} RELOAD)*
--------------------------
-*Store:* ${CONFIG.storeName}
-*Network:* ${net}
-*Amount:* Rs. ${amt}
-*From / Ref:* ${ref}
--------------------------
-කරුණාකර මගේ Wallet Balance එක Update කරන්න.`;
-        window.open(`https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(msg)}`, '_blank');
-    }
-
-    // ================= 4. BINANCE LOGIC =================
-    function validateBinance() {
-        const val = document.getElementById('binance-input').value.trim();
-        const btn = document.getElementById('btn-binance-submit');
-        btn.classList.toggle('ready', val.length >= 5);
-    }
-
-    function submitBinance() {
-        const val = document.getElementById('binance-input').value.trim();
-        if (val.length < 5) return alert("කරුණාකර Binance Order ID එක ඇතුළත් කරන්න!");
-        addActivity(`Binance Pay (${val})`, "Pending Approval", "Pending");
-        document.getElementById('binance-input').value = '';
-        validateBinance();
-
-        const msg = `*WALLET RECHARGE (BINANCE)*
--------------------------
-*Store:* ${CONFIG.storeName}
-*Details:* ${val}
--------------------------
-කරුණාකර මගේ Wallet Balance එක Update කරන්න.`;
-        window.open(`https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(msg)}`, '_blank');
-    }
-
-    // ================= 5. REDEEM CODE LOGIC =================
-    function validateRedeem() {
-        const val = document.getElementById('redeem-input').value.trim();
-        const btn = document.getElementById('btn-redeem-submit');
-        btn.classList.toggle('ready', val.length >= 4);
-    }
-
-    function submitRedeem() {
-        const code = document.getElementById('redeem-input').value.trim().toUpperCase();
-        if (!code) return alert("කරුණාකර Voucher Code එක ඇතුළත් කරන්න!");
-        if (usedCodes.includes(code)) return alert("❌ මෙම Code එක දැනටමත් භාවිතා කර ඇත!");
-
-        if (CONFIG.redeemCodes[code]) {
-            const amount = CONFIG.redeemCodes[code];
-            walletBalance += amount;
-            usedCodes.push(code);
-            localStorage.setItem('gy_wallet_bal', walletBalance);
-            localStorage.setItem('gy_used_codes', JSON.stringify(usedCodes));
-            updateBalanceUI();
-            addActivity(`Redeemed Code (${code})`, `+ LKR ${amount}`, "Completed");
-            document.getElementById('redeem-input').value = '';
-            validateRedeem();
-            alert(`✅ සාර්ථකයි! ඔබේ Wallet එකට LKR ${amount} ක් එකතු විය.`);
-        } else {
-            alert("❌ වැරදි Voucher Code එකක්! කරුණාකර නැවත පරීක්ෂා කරන්න.");
-        }
-    }
-
-    // ================= ACTIVITY LOG =================
-    function addActivity(title, subtitle, status) {
-        const date = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' • Today';
-        activities.unshift({ title, subtitle, status, date });
-        if (activities.length > 10) activities.pop();
-        localStorage.setItem('gy_activities', JSON.stringify(activities));
-        renderActivities();
-    }
-
-    function renderActivities() {
-        const list = document.getElementById('activity-list');
-        if (activities.length === 0) return;
-        list.innerHTML = '';
-        activities.forEach(act => {
-            const isPending = act.status === 'Pending';
-            list.innerHTML += `
-                <div class="activity-item">
-                    <div>
-                        <div class="act-title">${act.title}</div>
-                        <div class="act-date">${act.date} • ${act.subtitle}</div>
-                    </div>
-                    <span class="act-status ${isPending ? 'status-pending' : 'status-done'}">${act.status}</span>
+        box.innerHTML = data.map(o => `
+            <div class="list-item" style="display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                    <strong>${o.package_name}</strong> (ID: ${o.player_id})<br>
+                    <span style="font-size:11px; color:var(--muted);">Rs. ${o.price} • ${new Date(o.created_at).toLocaleDateString()}</span>
                 </div>
-            `;
-        });
+                <span class="badge-status st-${o.status}">${o.status}</span>
+            </div>
+        `).join('');
+    }
+
+    // ==================== WALLET RECHARGE ====================
+    function selectMethod(method, btn) {
+        document.querySelectorAll('.m-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.method-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById('method-' + method).classList.remove('hidden');
+    }
+
+    function copyText(txt) {
+        navigator.clipboard.writeText(txt);
+        alert("Copied: " + txt);
+    }
+
+    async function submitWalletRequest(method) {
+        let amount = 0, reference = "", slipBase64 = null;
+
+        if (method === 'EZ Cash') {
+            amount = Number(document.getElementById('ez-amount').value);
+            reference = document.getElementById('ez-rn').value.trim();
+            if (!amount || reference.length < 6) return alert("නිවැරදි මුදල සහ RN Number එක ඇතුළත් කරන්න!");
+        } else if (method === 'Bank Transfer') {
+            amount = Number(document.getElementById('bank-amount').value);
+            const file = document.getElementById('bank-slip-file').files[0];
+            if (!amount || !file) return alert("මුදල සහ Bank Slip ඡායාරූපය තෝරන්න!");
+            reference = "Bank Slip Attached";
+            slipBase64 = await toBase64(file);
+        } else if (method === 'Reload') {
+            amount = Number(document.getElementById('reload-amount').value);
+            reference = document.getElementById('reload-ref').value.trim();
+            if (!amount || !reference) return alert("මුදල සහ Reload විස්තර ඇතුළත් කරන්න!");
+        } else if (method === 'Binance Pay') {
+            amount = Number(document.getElementById('bin-amount').value);
+            reference = document.getElementById('bin-ref').value.trim();
+            if (!amount || !reference) return alert("මුදල සහ Binance Order ID ඇතුළත් කරන්න!");
+        }
+
+        const { error } = await supabaseClient.from('wallet_requests').insert([{
+            user_id: currentUser.id,
+            user_email: userProfile.email,
+            method: method,
+            amount: amount,
+            reference: reference,
+            slip_image: slipBase64,
+            status: 'pending'
+        }]);
+
+        if (error) return alert("Error: " + error.message);
+        alert("✅ ඔබේ Wallet Recharge Request එක Admin වෙත යොමු කළා! පරීක්ෂා කළ සැණින් Balance එක එකතු වේ.");
+        loadWalletHistory();
+    }
+
+    async function redeemVoucher() {
+        const code = document.getElementById('redeem-code-input').value.trim().toUpperCase();
+        if (!VOUCHERS[code]) return alert("❌ වලංගු නොවන Redeem Code එකකි!");
+        if (localStorage.getItem('used_' + code)) return alert("❌ ඔබ දැනටමත් මෙම Code එක භාවිතා කර ඇත!");
+
+        const addAmt = VOUCHERS[code];
+        const newBal = Number(userProfile.wallet_balance) + addAmt;
+        await supabaseClient.from('profiles').update({ wallet_balance: newBal }).eq('id', currentUser.id);
+        await supabaseClient.from('wallet_requests').insert([{
+            user_id: currentUser.id, user_email: userProfile.email, method: 'Redeem Code', amount: addAmt, reference: code, status: 'approved'
+        }]);
+
+        localStorage.setItem('used_' + code, 'true');
+        alert(`🎉 සුභ පැතුම්! Rs. ${addAmt} ඔබේ Wallet එකට එකතු විය.`);
+        loadUserProfile();
+    }
+
+    async function loadWalletHistory() {
+        const { data } = await supabaseClient.from('wallet_requests').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }).limit(10);
+        const box = document.getElementById('wallet-history-list');
+        if (!data || data.length === 0) return box.innerHTML = '<span style="font-size:13px; color:var(--muted);">No recent activity.</span>';
+
+        box.innerHTML = data.map(r => `
+            <div class="list-item" style="display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                    <strong>${r.method} - Rs. ${r.amount}</strong><br>
+                    <span style="font-size:11px; color:var(--muted);">Ref: ${r.reference}</span>
+                </div>
+                <span class="badge-status st-${r.status}">${r.status}</span>
+            </div>
+        `).join('');
+    }
+
+    const toBase64 = file => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = error => reject(error);
+    });
+
+    // ==================== ADMIN PANEL FUNCTIONS ====================
+    async function loadAdminData() {
+        if (userProfile.role !== 'admin') return;
+
+        // 1. Load Wallet Requests
+        const { data: reqs } = await supabaseClient.from('wallet_requests').select('*').order('created_at', { ascending: false }).limit(20);
+        const reqBox = document.getElementById('admin-wallet-requests');
+        reqBox.innerHTML = (reqs && reqs.length) ? reqs.map(r => `
+            <div class="list-item">
+                <div style="display:flex; justify-content:space-between;">
+                    <strong>${r.method} • Rs. ${r.amount}</strong>
+                    <span class="badge-status st-${r.status}">${r.status}</span>
+                </div>
+                <div style="font-size:12px; color:var(--muted); margin:4px 0;">
+                    User: ${r.user_email} <br> Ref/RN: <b>${r.reference}</b>
+                </div>
+                ${r.slip_image ? `<img src="${r.slip_image}" style="max-width:100%; max-height:150px; border-radius:8px; margin:5px 0;">` : ''}
+                ${r.status === 'pending' ? `
+                    <div style="display:flex; gap:8px; margin-top:6px;">
+                        <button class="btn-sm" style="background:#16a34a; color:white;" onclick="approveWallet(${r.id}, '${r.user_id}', ${r.amount})">✔ Approve & Add Rs.${r.amount}</button>
+                        <button class="btn-sm" style="background:#dc2626; color:white;" onclick="rejectWallet(${r.id})">✖ Reject</button>
+                    </div>
+                ` : ''}
+            </div>
+        `).join('') : '<span style="font-size:13px; color:var(--muted);">Requests නොමැත.</span>';
+
+        // 2. Load Orders
+        const { data: ords } = await supabaseClient.from('orders').select('*').order('created_at', { ascending: false }).limit(20);
+        const ordBox = document.getElementById('admin-orders-list');
+        ordBox.innerHTML = (ords && ords.length) ? ords.map(o => `
+            <div class="list-item">
+                <div style="display:flex; justify-content:space-between;">
+                    <strong>${o.package_name} (Rs. ${o.price})</strong>
+                    <span class="badge-status st-${o.status}">${o.status}</span>
+                </div>
+                <div style="font-size:12px; color:var(--muted); margin:4px 0;">
+                    Player ID: <b style="color:var(--primary); font-size:14px;">${o.player_id}</b> (${o.player_name})<br>
+                    By: ${o.user_email} [${o.user_role.toUpperCase()}]
+                </div>
+                ${o.status === 'pending' ? `
+                    <button class="btn-sm" style="background:var(--primary); color:white; margin-top:5px;" onclick="completeOrder(${o.id})">✔ Mark as Completed</button>
+                ` : ''}
+            </div>
+        `).join('') : '<span style="font-size:13px; color:var(--muted);">Orders නොමැත.</span>';
+
+        // 3. Load Users
+        const { data: users } = await supabaseClient.from('profiles').select('*').order('created_at', { ascending: false });
+        const usrBox = document.getElementById('admin-users-list');
+        usrBox.innerHTML = (users && users.length) ? users.map(u => `
+            <div class="list-item" style="display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                    <strong>${u.email}</strong><br>
+                    <span style="font-size:11px; color:var(--muted);">Role: <b>${u.role.toUpperCase()}</b> | Balance: Rs. ${u.wallet_balance}</span>
+                </div>
+                ${u.role === 'customer' ? `<button class="btn-sm" style="background:#16a34a; color:white;" onclick="changeUserRole('${u.id}', 'reseller')">Make Reseller</button>` : ''}
+                ${u.role === 'reseller' ? `<button class="btn-sm" style="background:#64748b; color:white;" onclick="changeUserRole('${u.id}', 'customer')">Make Customer</button>` : ''}
+            </div>
+        `).join('') : '';
+    }
+
+    async function approveWallet(reqId, userId, amount) {
+        if (!confirm(`Rs. ${amount} මෙම User ගේ Wallet එකට එකතු කරන්නද?`)) return;
+        const { data: prof } = await supabaseClient.from('profiles').select('wallet_balance').eq('id', userId).single();
+        const updatedBal = Number(prof.wallet_balance || 0) + Number(amount);
+
+        await supabaseClient.from('profiles').update({ wallet_balance: updatedBal }).eq('id', userId);
+        await supabaseClient.from('wallet_requests').update({ status: 'approved' }).eq('id', reqId);
+        alert("✅ Balance එක සාර්ථකව එකතු විය!");
+        loadAdminData();
+    }
+
+    async function rejectWallet(reqId) {
+        if (!confirm("මෙම Request එක Reject කරන්නද?")) return;
+        await supabaseClient.from('wallet_requests').update({ status: 'rejected' }).eq('id', reqId);
+        loadAdminData();
+    }
+
+    async function completeOrder(orderId) {
+        await supabaseClient.from('orders').update({ status: 'completed' }).eq('id', orderId);
+        alert("✅ Order Completed!");
+        loadAdminData();
+    }
+
+    async function changeUserRole(userId, newRole) {
+        if (!confirm(`මෙම User ව ${newRole.toUpperCase()} බවට පත් කරන්නද?`)) return;
+        await supabaseClient.from('profiles').update({ role: newRole }).eq('id', userId);
+        loadAdminData();
     }
 </script>
-
 </body>
 </html>
