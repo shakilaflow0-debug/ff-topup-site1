@@ -251,7 +251,7 @@
             <div id="wtab-redeem" class="wtab-content hidden">
                 <p style="font-size: 13px; color: var(--muted); margin-top: 0;">ඔබ සතුව ඇති Gift / Voucher Code එක ඇතුළත් කර ක්ෂණිකව Balance එක ලබා ගන්න.</p>
                 <input type="text" id="redeem-code-input" placeholder="Voucher Code (Ex: YOHAN500)">
-                <button class="btn-success" onclick="redeemVoucher()">Redeem Code Now</button>
+                <button class="btn-success" onclick="applyRedeemCode()">Redeem Code Now</button>
             </div>
         </div>
 
@@ -651,41 +651,31 @@ Wallet Balance එකෙන් මුදල් අඩු කර Order එක ත
         reader.readAsDataURL(fileInput.files[0]);
     }
 
-        async function applyRedeemCode() {
+            async function applyRedeemCode() {
         const codeInput = document.getElementById('redeem-code-input');
         const code = codeInput.value.trim().toUpperCase();
         if (!code) return alert("කරුණාකර Redeem Code එක ඇතුළත් කරන්න!");
 
-        // 1. Database එකෙන් Code එක පරීක්ෂා කිරීම
-        const { data: codeData, error } = await db
+        const { data: codeData, error } = await supabase
             .from('redeem_codes')
             .select('*')
             .eq('code', code)
             .single();
 
-        if (error || !codeData) {
-            return alert("❌ වැරදි Redeem Code එකක්!");
-        }
+        if (error || !codeData) return alert("❌ වැරදි Redeem Code එකක්!");
+        if (codeData.is_used) return alert("❌ මෙම Redeem Code එක දැනටමත් පාවිච්චි කර ඇත!");
 
-        if (codeData.is_used) {
-            return alert("❌ මෙම Redeem Code එක දැනටමත් වෙනත් අයෙකු විසින් පාවිච්චි කර ඇත!");
-        }
-
-        // 2. Code එක 'Used' ලෙස Mark කිරීම (නැවත පාවිච්චි කළ නොහැකි වීමට)
-        const { error: updateCodeErr } = await db
+        const { error: updateCodeErr } = await supabase
             .from('redeem_codes')
             .update({ is_used: true, used_by: currentUser.email })
             .eq('id', codeData.id)
             .eq('is_used', false);
 
-        if (updateCodeErr) {
-            return alert("දෝෂයක් ඇති විය. නැවත උත්සාහ කරන්න.");
-        }
+        if (updateCodeErr) return alert("දෝෂයක් ඇති විය. නැවත උත්සාහ කරන්න.");
 
-        // 3. User ගේ Wallet Balance එකට මුදල් එකතු කිරීම
         const newBal = Number(userProfile.wallet_balance) + Number(codeData.amount);
-        await db.from('profiles').update({ wallet_balance: newBal }).eq('id', currentUser.id);
-        await db.from('wallet_requests').insert({
+        await supabase.from('profiles').update({ wallet_balance: newBal }).eq('id', currentUser.id);
+        await supabase.from('wallet_requests').insert({
             user_id: currentUser.id,
             user_email: currentUser.email,
             method: 'Redeem Code',
@@ -697,6 +687,20 @@ Wallet Balance එකෙන් මුදල් අඩු කර Order එක ත
         codeInput.value = '';
         alert(`🎉 සාර්ථකයි! ඔබේ Wallet එකට Rs. ${codeData.amount} ක් එකතු විය.`);
         await loadUserProfile();
+    }
+
+    async function createRedeemCode() {
+        const code = document.getElementById('new-redeem-code').value.trim().toUpperCase();
+        const amount = Number(document.getElementById('new-redeem-amt').value);
+        if (!code || !amount) return alert("Code එක සහ මුදල ඇතුළත් කරන්න!");
+
+        const { error } = await supabase.from('redeem_codes').insert({ code, amount });
+        if (error) return alert("මෙම Code එක දැනටමත් ඇත හෝ දෝෂයකි!");
+
+        document.getElementById('new-redeem-code').value = '';
+        document.getElementById('new-redeem-amt').value = '';
+        alert(`✅ Redeem Code (${code} - Rs. ${amount}) සාදන ලදී!`);
+        if (typeof loadAdminData === 'function') loadAdminData();
     }
 
 
